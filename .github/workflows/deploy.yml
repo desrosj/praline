@@ -36,7 +36,7 @@ jobs:
   #
   # Performs the following steps:
   # - Checks out the repository.
-  # - Ensures the version in `praline.php`, the `Stable tag:` in `readme.txt` and a changelog entry all agree.
+  # - Ensures the version in `praline.php`, the `Stable tag:` in `readme.txt` and an entry in `CHANGELOG.md` all agree.
   check:
     name: Check the release
     runs-on: ubuntu-26.04
@@ -66,8 +66,8 @@ jobs:
             echo "::error file=readme.txt::Stable tag: is '$stable', but praline.php's Version: is '$version'."
             exit 1
           fi
-          if ! grep -qxF "= $version =" readme.txt; then
-            echo "::error file=readme.txt::No changelog entry '= $version =' in readme.txt."
+          if ! grep -qxF "## $version" CHANGELOG.md; then
+            echo "::error file=CHANGELOG.md::No '## $version' entry in CHANGELOG.md."
             exit 1
           fi
 

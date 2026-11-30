@@ -109,9 +109,9 @@ Dependabot proposes GitHub Actions and Composer updates weekly. A Composer updat
 
 ## Packaging a release
 
-What a site gets is everything not listed in `.distignore`: `praline.php`, `uninstall.php`, `readme.txt`, `LICENSE`, `src/` and the committed `vendor-prefixed/`. `.gitattributes` leaves out the same files, so `git archive` and GitHub's zip downloads match. Keep the two lists in step.
+What a site gets is everything not listed in `.distignore`: `praline.php`, `uninstall.php`, `readme.txt`, `CHANGELOG.md`, `LICENSE`, `src/` and the committed `vendor-prefixed/`. `.gitattributes` leaves out the same files, so `git archive` and GitHub's zip downloads match. Keep the two lists in step.
 
-1. Set the new version in three places: the `Version:` header in `praline.php`, `Stable tag:` in `readme.txt`, and a `== Changelog ==` entry there.
+1. Set the new version in three places: the `Version:` header in `praline.php`, `Stable tag:` in `readme.txt`, and a `## <version>` entry at the top of `CHANGELOG.md`. `readme.txt`'s `== Changelog ==` links to `CHANGELOG.md` rather than repeating it.
 2. Check `Tested up to:` in `readme.txt` against the current WordPress release.
 3. Run the tests above.
 4. Build the zip with `wp dist-archive .` (WP-CLI's `dist-archive` command), or `git archive --format=zip --prefix=praline/ -o praline.zip HEAD`.
@@ -124,7 +124,7 @@ The **Deploy to WordPress.org** workflow (`.github/workflows/deploy.yml`) deploy
 2. Push `main` to `wp-org`: `git push origin main:wp-org`.
 3. Approve the deploy in the `w.org Plugin Deploy` environment when GitHub asks.
 
-The workflow first checks that `Version:`, `Stable tag:` and a changelog entry agree. It then commits everything not in `.distignore` to SVN `trunk` and `tags/<version>`, and `assets/` to SVN `assets/`. When `tags/<version>` is already in SVN, it commits nothing, so a release must have a new version. To see what would be committed without committing it, run the workflow by hand on the `wp-org` branch with **dry run** on (the default).
+The workflow first checks that `Version:`, `Stable tag:` and a `CHANGELOG.md` entry agree. It then commits everything not in `.distignore` to SVN `trunk` and `tags/<version>`, and `assets/` to SVN `assets/`. When `tags/<version>` is already in SVN, it commits nothing, so a release must have a new version. To see what would be committed without committing it, run the workflow by hand on the `wp-org` branch with **dry run** on (the default).
 
 The `w.org Plugin Deploy` environment holds the `SVN_USERNAME` and `SVN_PASSWORD` secrets, allows only the `wp-org` branch, and needs a reviewer's approval.
 
