@@ -35,7 +35,16 @@ class Search {
 			$term
 		);
 
-		$lines   = array( '---', 'title: "' . $title . '"', '---', '', '# ' . $title, '' );
+		// In the heading, the words go in a code span, so a reader shows them
+		// as written and never turns one into a link. clean() leaves no
+		// backticks to end it early.
+		$heading = '' === $term ? $title : sprintf(
+			/* translators: %s: what the reader searched for, as code. */
+			__( 'Search: %s', 'praline' ),
+			'`' . $term . '`'
+		);
+
+		$lines   = array( '---', 'title: "' . $title . '"', '---', '', '# ' . $heading, '' );
 		$results = '' === $term ? array() : $this->find( $term );
 
 		if ( ! $results ) {

@@ -61,6 +61,31 @@ class SearchTest extends WP_UnitTestCase {
 		$this->assertSame( 0, strpos( $markdown, "---\ntitle: \"Search: rhubarb\"\n---\n" ) );
 	}
 
+	public function test_the_heading_shows_the_search_as_code() {
+		$markdown = ( new Search() )->get_markdown( 'rhubarb pie' );
+
+		$this->assertStringContainsString( "\n# Search: `rhubarb pie`\n", $markdown );
+	}
+
+	public function test_an_address_in_the_search_is_not_made_a_link() {
+		$markdown = ( new Search() )->get_markdown( 'see www.example.com or https://example.com' );
+
+		// Inside the code span, where renderers don't autolink it.
+		$this->assertStringContainsString( "\n# Search: `see www.example.com or https: example.com`\n", $markdown );
+		$this->assertSame( 2, substr_count( $markdown, '`' ) );
+	}
+
+	public function test_backticks_cannot_end_the_code_span() {
+		$markdown = ( new Search() )->get_markdown( 'a` www.example.com `b' );
+
+		$this->assertStringContainsString( "\n# Search: `a www.example.com b`\n", $markdown );
+		$this->assertSame( 2, substr_count( $markdown, '`' ) );
+	}
+
+	public function test_an_empty_search_has_no_empty_code_span() {
+		$this->assertStringNotContainsString( '`', ( new Search() )->get_markdown( '' ) );
+	}
+
 	public function test_says_so_when_nothing_is_found() {
 		$this->assertStringContainsString( 'Nothing was found', ( new Search() )->get_markdown( 'zzzunfindable' ) );
 	}

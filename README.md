@@ -87,7 +87,7 @@ GPL-2.0-or-later.
 `composer install` installs the test tools and rebuilds `vendor-prefixed/` (add `--no-scripts` to leave it as committed). Then, from this folder:
 
 ```
-composer test                       # 111 PHPUnit integration tests
+composer test                       # 115 PHPUnit integration tests
 composer test:e2e                   # 51 HTTP checks, as BonBon asks; drops and recreates the praline_e2e database
 E2E_WITH_MARKDOWN_ALTERNATE=1 composer test:e2e   # 47 of them again with the standalone Markdown Alternate active (needs it in ../markdown-alternate)
 composer phpcs                      # WordPress coding standards
