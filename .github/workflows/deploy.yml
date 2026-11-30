@@ -1,0 +1,108 @@
+##
+# A workflow that deploys Praline to the WordPress.org plugin directory.
+#
+# Pushing the `wp-org` branch commits the plugin to SVN `trunk`, copies it to `tags/<version>`,
+# and replaces SVN `assets/` with this repository's `assets/` (the icon and banners). The
+# version is the `Version:` header in `praline.php`. When that version's tag is already in SVN,
+# nothing is committed, so pushing the branch again without a new version does nothing.
+#
+# The deploy job uses the `w.org Plugin Deploy` environment, which holds the SVN credentials,
+# allows only the `wp-org` branch, and waits for a reviewer's approval.
+##
+name: Deploy to WordPress.org
+
+on:
+  push:
+    branches:
+      - wp-org
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Prepare the SVN commit and show it, without committing'
+        type: boolean
+        default: true
+
+# One deploy at a time, and never cancelled part way through an SVN commit.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+# Disable permissions for all available scopes by default.
+# Any needed permissions should be configured at the job level.
+permissions: {}
+
+jobs:
+  # Checks that the release is ready before anything is sent to WordPress.org.
+  #
+  # Performs the following steps:
+  # - Checks out the repository.
+  # - Ensures the version in `praline.php`, the `Stable tag:` in `readme.txt` and a changelog entry all agree.
+  check:
+    name: Check the release
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the version, stable tag and changelog agree
+        id: version
+        run: |
+          version="$(sed -n 's/^ \* Version: *\([^ ]*\) *$/\1/p' praline.php)"
+          stable="$(sed -n 's/^Stable tag: *\([^ ]*\) *$/\1/p' readme.txt)"
+
+          if [ -z "$version" ]; then
+            echo "::error file=praline.php::No Version: header found."
+            exit 1
+          fi
+          if [ "$version" != "$stable" ]; then
+            echo "::error file=readme.txt::Stable tag: is '$stable', but praline.php's Version: is '$version'."
+            exit 1
+          fi
+          if ! grep -qxF "= $version =" readme.txt; then
+            echo "::error file=readme.txt::No changelog entry '= $version =' in readme.txt."
+            exit 1
+          fi
+
+          echo "Deploying version $version."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # Deploys the plugin to WordPress.org's SVN repository.
+  #
+  # Performs the following steps:
+  # - Checks out the repository.
+  # - Commits everything not in `.distignore` to SVN `trunk` and `tags/<version>`, and `assets/` to SVN `assets/`.
+  deploy:
+    name: Deploy to WordPress.org
+    needs: check
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    environment:
+      name: w.org Plugin Deploy
+      url: https://wordpress.org/plugins/praline/
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Deploy to WordPress.org
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        with:
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: praline
+          VERSION: ${{ needs.check.outputs.version }}
+          ASSETS_DIR: assets

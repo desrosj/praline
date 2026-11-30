@@ -103,6 +103,7 @@ GitHub Actions runs all of this on pull requests and on `main`:
 - **Bundled Code:** a rebuild of `vendor-prefixed/` that must match what's committed.
 - **Coding Standards:** PHPCS and PHP compatibility, with results shown on the pull request.
 - **Lint Workflows:** actionlint and zizmor on the workflow files.
+- **Deploy to WordPress.org:** on pushes to `wp-org` only (see below).
 
 Dependabot proposes GitHub Actions and Composer updates weekly. A Composer update that changes the bundled code fails the Bundled Code workflow until `vendor-prefixed/` is rebuilt (`composer prefix`) and committed.
 
@@ -114,6 +115,18 @@ What a site gets is everything not listed in `.distignore`: `praline.php`, `unin
 2. Check `Tested up to:` in `readme.txt` against the current WordPress release.
 3. Run the tests above.
 4. Build the zip with `wp dist-archive .` (WP-CLI's `dist-archive` command), or `git archive --format=zip --prefix=praline/ -o praline.zip HEAD`.
+
+### Deploying to WordPress.org
+
+The **Deploy to WordPress.org** workflow (`.github/workflows/deploy.yml`) deploys whatever is pushed to the `wp-org` branch, using [10up's WordPress Plugin Deploy action](https://github.com/10up/action-wordpress-plugin-deploy):
+
+1. Merge the release into `main`, with the version set in all three places above.
+2. Push `main` to `wp-org`: `git push origin main:wp-org`.
+3. Approve the deploy in the `w.org Plugin Deploy` environment when GitHub asks.
+
+The workflow first checks that `Version:`, `Stable tag:` and a changelog entry agree. It then commits everything not in `.distignore` to SVN `trunk` and `tags/<version>`, and `assets/` to SVN `assets/`. When `tags/<version>` is already in SVN, it commits nothing, so a release must have a new version. To see what would be committed without committing it, run the workflow by hand on the `wp-org` branch with **dry run** on (the default).
+
+The `w.org Plugin Deploy` environment holds the `SVN_USERNAME` and `SVN_PASSWORD` secrets, allows only the `wp-org` branch, and needs a reviewer's approval.
 
 There's no need for `composer install --no-dev`: the bundled code is already in `vendor-prefixed/`, and Composer is needed only to rebuild it.
 
