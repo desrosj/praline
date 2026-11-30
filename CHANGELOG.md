@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to Praline are listed here, newest first.
+
+## 1.0.0
+
+Hello, world! This is Praline's first release.
+
+Praline puts a WordPress site on the Markdown web. [BonBon](https://github.com/scripting/bonBon) is a browser for the Markdown web: it reads pages written in Markdown, and the front matter at their top, rather than HTML. Praline answers BonBon with each post and page as Markdown, and adds everything BonBon reads beyond the Markdown itself, so a reader can open your site, follow its arrows from post to post, browse its table of contents and search it. Browsers get the same HTML as always.
+
+- **Markdown for every post and page** that anyone can read, at its `.md` address (`/hello-world.md`) or with `?format=markdown`. A request that asks for `text/markdown` is sent on to the `.md` address.
+- **Front matter BonBon reads:** `pubDate`, `description` (a handwritten excerpt), `link` (the HTML page), `rightMarginImage` (the featured image), and `urlPrev` and `urlNext` for the arrows.
+- **Arrows that run one way through the whole site:** from the oldest post to the newest, on to the front page, then through the pages.
+- **A table of contents** at `/.well-known/toc.opml`: the posts by year, month and day, newest first, then the pages.
+- **Site search**, named in `/.well-known/bonbon.json` and answered at `/.well-known/bonbon-search?q=`.
+- **`Content-Location`**, naming the `.md` file when Markdown is served at an address that isn't one.
+- **Only what anyone can read is served or linked:** published, not password protected, not hidden from search engines with Yoast SEO, and not the posts page.
+- **Works with login and private-site plugins** that check on `template_redirect` at the default priority or earlier, or on `parse_request`.
+- **Needs no other plugin.** It includes the parts of [Markdown Alternate](https://github.com/ProgressPlanner/markdown-alternate) 1.3.0 that turn posts into Markdown, and works alongside the standalone Markdown Alternate plugin, 1.3.0 or later.
+- **Caches the Markdown and the table of contents,** rebuilding them when what they show changes, and keeps Markdown made for one visitor out of shared caches.
+- **Cleans up after itself:** deleting the plugin removes everything it stored.
+
+Earlier versions (0.1.0 and 0.1.1) were prereleases.

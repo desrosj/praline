@@ -4,7 +4,7 @@ Tags: markdown, bonbon, opml, content negotiation, table of contents
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.1.1
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,11 +74,7 @@ It removes what it stored: its site version, the cached table of contents and ea
 
 == Changelog ==
 
-= 0.1.1 =
-* Search results: post titles are stripped of HTML and their Markdown markup characters escaped, so a title can't put HTML in the results page.
-
-= 0.1.0 =
-* First release.
+See [CHANGELOG.md](https://github.com/desrosj/praline/blob/main/CHANGELOG.md) for every release.
 
 == Credits ==
 
