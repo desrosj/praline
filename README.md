@@ -57,7 +57,7 @@ Since 1.3.0, Markdown Alternate itself keeps visitor-specific Markdown out of sh
 
 Only content that is actually served as Markdown is linked anywhere: published, supported types, not password protected, not skipped as noindexed, and not the posts page (its Markdown would be empty, since WordPress shows the list of posts in its place).
 
-Cached Markdown and the outline are rebuilt when content is published, unpublished or edited, or when the front page, site name or permalinks change. `FrontMatter::FORMAT` is part of the cache token; change it whenever the output changes for every post.
+A post's cached Markdown is rebuilt when that post is edited. Every post's cached Markdown and the outline are rebuilt when a post or page is published or unpublished, when a published one's title, date, slug, password, parent, order or Yoast noindex setting changes, or when the front page, posts page, site name or permalinks change. Those are what the outline and the arrows show, so an edit to anything else, such as a post's text, rebuilds only that post. `FrontMatter::FORMAT` is part of the cache token; change it whenever the output changes for every post.
 
 ## Not included
 
@@ -87,7 +87,7 @@ GPL-2.0-or-later.
 `composer install` installs the test tools and rebuilds `vendor-prefixed/` (add `--no-scripts` to leave it as committed). Then, from this folder:
 
 ```
-composer test                       # 115 PHPUnit integration tests
+composer test                       # 130 PHPUnit integration tests
 composer test:e2e                   # 51 HTTP checks, as BonBon asks; drops and recreates the praline_e2e database
 E2E_WITH_MARKDOWN_ALTERNATE=1 composer test:e2e   # 47 of them again with the standalone Markdown Alternate active (needs it in ../markdown-alternate)
 composer phpcs                      # WordPress coding standards
