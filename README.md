@@ -8,7 +8,7 @@ When BonBon asks for a post or page with `Accept: text/markdown`, it gets a 303 
 
 **With the standalone Markdown Alternate plugin active** (1.3.0 or later), Praline leaves its bundled copy off and lets the standalone plugin serve the Markdown, adding its front matter, outline, search and `Content-Location` on top through the same filters. Deactivate the standalone plugin and Praline's bundled copy takes over on the next request. **Tools → Site Health → Info → Praline** says which copy is serving. With an older standalone plugin, Praline stops and shows administrators a notice asking to update or deactivate it.
 
-While the standalone plugin serves the Markdown, its own rules decide which addresses send BonBon on to a `.md`, so the first two differences below are Markdown Alternate's: BonBon is sent from a password-protected post to a 403, and category and tag archives have Markdown of their own. The outline, arrows and search still link only posts and pages that have Markdown.
+While the standalone plugin serves the Markdown, its own rules decide which addresses send BonBon on to a `.md`, so Markdown Alternate's behavior applies there: BonBon is sent from a password-protected post to a 403, and category and tag archives have Markdown of their own. The outline, arrows and search still link only posts and pages that have Markdown.
 
 ## What it adds
 
@@ -38,20 +38,6 @@ So ◀ on a post is the older one, ▶ on the newest post goes to the front page
 - Some hosts answer every `.json` request themselves, before WordPress runs. If `bonbon.json` is a 404, upload a static `/.well-known/bonbon.json` containing `{"urlSearch": "https://example.com/.well-known/bonbon-search"}`, with your own domain.
 
 **`Content-Location`** names the `.md` file when Markdown is served at an address that isn't one (`?format=markdown`).
-
-## How it differs from Markdown Alternate
-
-- **Only posts and pages with Markdown for anyone to read are redirected.** Markdown Alternate sends on any singular address, so a password-protected post goes to a `.md` that answers 403, and an attachment to one that 404s. `MarkdownRouter`, a subclass of its router, sends on only a post or page that has Markdown for anyone to read. Everything else answers with its HTML, including password-protected posts.
-- **No archives.** Markdown Alternate serves category and tag archives as Markdown. The outline, arrows and search cover posts and pages only, so `MarkdownRouter` turns them off (`markdown_alternate_supported_taxonomies`), and every archive answers with its HTML.
-- **Page Links To posts link to this site.** [Page Links To](https://wordpress.org/plugins/page-links-to/) swaps a post's permalink for an external URL, and Markdown Alternate's outline would link other sites' `.md` addresses. Here they link to the post's own `.md` on this site, and Page Links To, which redirects on `template_redirect` at 10, sends the request on from there to the page it links to, as it does for a browser.
-- **No category or tag links in front matter.** Markdown Alternate linked them to `/category/x.md`, a 404.
-- **Noindexed content is skipped.** `markdown_alternate_skip_noindexed` is on (off by default in Markdown Alternate), so anything hidden from search engines with Yoast SEO gets no Markdown and no place in the outline or search. To turn it back off: `add_filter( 'markdown_alternate_skip_noindexed', '__return_false', 20 );`
-- **Every front matter value is on one line.** Markdown Alternate writes each value in double quotes but leaves line breaks in it, so a handwritten excerpt with one carried on over the lines after it. Line breaks, other control characters, and Unicode's line and paragraph separators, written or as HTML entities, become a space, in every field, whoever added it.
-- **Left out:** Markdown Alternate's GitHub updater (`composer.json` replaces its `yahnis-elsts/plugin-update-checker` package, so Composer doesn't install it), and its Yoast llms.txt and WooCommerce integrations. With the standalone plugin active, its own copies of those run.
-
-Markdown Alternate's filters (`markdown_alternate_*`) all still work.
-
-Since 1.3.0, Markdown Alternate itself keeps visitor-specific Markdown out of shared caches (anyone logged in, a password-protected post, or a session cookie from a post password, WooCommerce or Easy Digital Downloads), and answers Markdown on `template_redirect` at priority 15, after plugins that restrict content there at the default 10. Praline relies on both, which is why it needs 1.3.0 or later. Its own `/.well-known/` addresses are answered the same way, at priority 14. A plugin with a session cookie of its own can keep its visitors' Markdown out of the cache with `markdown_alternate_cache_enabled`.
 
 ## What is linked
 
