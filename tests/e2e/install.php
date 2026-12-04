@@ -50,7 +50,7 @@ $blog  = wp_insert_post(
 	array(
 		'post_type'   => 'page',
 		'post_status' => 'publish',
-		'post_title'  => 'Blog',
+		'post_title'  => 'News',
 	)
 );
 update_option( 'show_on_front', 'page' );
