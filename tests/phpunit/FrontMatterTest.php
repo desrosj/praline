@@ -89,19 +89,20 @@ class FrontMatterTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_right_margin_image_is_the_featured_image() {
+	public function test_image_is_the_featured_image() {
 		$post          = self::factory()->post->create_and_get();
 		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg', $post->ID );
 		set_post_thumbnail( $post, $attachment_id );
 
-		$this->assertStringContainsString(
-			'rightMarginImage: "' . wp_get_attachment_url( $attachment_id ) . '"',
+		// At the start of a line, so Markdown Alternate's featured_image doesn't count.
+		$this->assertMatchesRegularExpression(
+			'/^image: "' . preg_quote( wp_get_attachment_url( $attachment_id ), '/' ) . '"$/m',
 			$this->front_matter( $post )
 		);
 	}
 
-	public function test_no_right_margin_image_when_the_featured_image_is_svg() {
-		// BonBon draws PNG, JPEG, GIF and WebP only.
+	public function test_no_image_when_the_featured_image_is_svg() {
+		// PNG, JPEG, GIF and WebP only: link cards and the like don't show SVG.
 		$post          = self::factory()->post->create_and_get();
 		$attachment_id = self::factory()->attachment->create_object(
 			array(
@@ -112,7 +113,7 @@ class FrontMatterTest extends WP_UnitTestCase {
 		);
 		update_post_meta( $post->ID, '_thumbnail_id', $attachment_id );
 
-		$this->assertStringNotContainsString( 'rightMarginImage:', $this->front_matter( $post ) );
+		$this->assertDoesNotMatchRegularExpression( '/^image:/m', $this->front_matter( $post ) );
 	}
 
 	public function test_url_prev_is_the_older_posts_markdown_url() {
@@ -278,7 +279,7 @@ class FrontMatterTest extends WP_UnitTestCase {
 	 */
 	private function assert_one_field_per_line( array $lines ): void {
 		foreach ( $lines as $line ) {
-			$this->assertMatchesRegularExpression( '/^(title|date|author|featured_image|pubDate|description|link|rightMarginImage|urlPrev|urlNext|extra): \S/', $line );
+			$this->assertMatchesRegularExpression( '/^(title|date|author|featured_image|pubDate|description|link|image|urlPrev|urlNext|extra): \S/', $line );
 		}
 	}
 

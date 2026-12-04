@@ -24,9 +24,10 @@ class FrontMatter {
 	 * 2: no category or tag links. 3: arrows on pages, and from the newest
 	 * post on to the pages. 4: nothing cached for a logged-in visitor or one
 	 * with a session cookie (see Markdown Alternate's CachePolicy), so older caches, which may
-	 * hold one, are thrown away. 5: every value on one line.
+	 * hold one, are thrown away. 5: every value on one line. 6: the featured
+	 * image as `image`, which BonBon 0.6.59 reads in place of rightMarginImage.
 	 */
-	const FORMAT = '5';
+	const FORMAT = '6';
 
 	/**
 	 * Hooks into Markdown Alternate.
@@ -83,9 +84,11 @@ class FrontMatter {
 			'content' => get_permalink( $post ),
 		);
 
-		$image = $this->get_right_margin_image( $post );
+		// The picture that stands for the whole page. BonBon doesn't draw it in
+		// the page; a renderer may use it, for one, as the card for a shared link.
+		$image = $this->get_image( $post );
 		if ( '' !== $image ) {
-			$lines['rightMarginImage'] = array(
+			$lines['image'] = array(
 				'type'    => 'url',
 				'content' => $image,
 			);
@@ -265,19 +268,20 @@ class FrontMatter {
 	}
 
 	/**
-	 * The featured image's address, when it's a format BonBon draws.
+	 * The featured image's address, when it's a format a picture of the page
+	 * can be shown in: PNG, JPEG, GIF or WebP, never SVG.
 	 *
 	 * @param WP_Post $post The post.
-	 * @return string The address, or '' when there's none BonBon can show.
+	 * @return string The address, or '' when there's none that can be shown.
 	 */
-	private function get_right_margin_image( WP_Post $post ): string {
+	private function get_image( WP_Post $post ): string {
 		$attachment_id = (int) get_post_thumbnail_id( $post );
 		if ( ! $attachment_id ) {
 			return '';
 		}
 
-		$drawable = array( 'image/png', 'image/jpeg', 'image/gif', 'image/webp' );
-		if ( ! in_array( get_post_mime_type( $attachment_id ), $drawable, true ) ) {
+		$showable = array( 'image/png', 'image/jpeg', 'image/gif', 'image/webp' );
+		if ( ! in_array( get_post_mime_type( $attachment_id ), $showable, true ) ) {
 			return '';
 		}
 

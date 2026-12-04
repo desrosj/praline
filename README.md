@@ -19,7 +19,7 @@ While the standalone plugin serves the Markdown, its own rules decide which addr
 | `pubDate` | publish time, RFC 822, GMT | `{{page.pubDate}}` |
 | `description` | the handwritten excerpt, when there is one | `{{page.description}}` |
 | `link` | the HTML permalink (for a Page Links To post, the page it links to) | makes the title a link |
-| `rightMarginImage` | the featured image (PNG, JPEG, GIF, WebP; never SVG) | floats it at the top right |
+| `image` | the featured image (PNG, JPEG, GIF, WebP; never SVG) | nothing in the page: it stands for the page, for example as the card for a shared link |
 | `urlPrev`, `urlNext` | the `.md` before and after it in one line through the site (below) | the ◀ ▶ arrows |
 
 **`/.well-known/toc.opml`**: the table of contents.
