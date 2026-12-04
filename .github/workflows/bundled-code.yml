@@ -81,13 +81,16 @@ jobs:
         run: |
           # Ignored: the date in the modification notices and the root commit Composer
           # records (NULL with COMPOSER_ROOT_VERSION).
+          # Both checks run before failing, so one run reports every difference.
+          status=0
           git diff --exit-code \
             -I 'Modified by Praline on [0-9-]+:' \
             -I "'reference' => ('[0-9a-f]*'|NULL)," \
-            -- vendor-prefixed
+            -- vendor-prefixed || status=1
           untracked="$(git ls-files --others --exclude-standard -- vendor-prefixed)"
           if [ -n "$untracked" ]; then
             echo "New files in vendor-prefixed/:"
             echo "$untracked"
-            exit 1
+            status=1
           fi
+          exit "$status"
