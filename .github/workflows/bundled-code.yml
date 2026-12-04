@@ -43,7 +43,7 @@ jobs:
   # Rebuilds `vendor-prefixed/` and compares it to what's committed.
   #
   # Only the lines each build writes differently are ignored: the date in the modification
-  # notices, the commit Composer records, and the package numbers in `installed.json`.
+  # notices and the commit Composer records.
   #
   # Performs the following steps:
   # - Checks out the repository.
@@ -79,13 +79,11 @@ jobs:
 
       - name: Check vendor-prefixed/ is unchanged
         run: |
-          # Ignored: the date in the modification notices, the root commit Composer
-          # records (NULL with COMPOSER_ROOT_VERSION), and the package numbers in
-          # installed.json.
+          # Ignored: the date in the modification notices and the root commit Composer
+          # records (NULL with COMPOSER_ROOT_VERSION).
           git diff --exit-code \
             -I 'Modified by Praline on [0-9-]+:' \
             -I "'reference' => ('[0-9a-f]*'|NULL)," \
-            -I '^ +"[0-9]+": \{$' \
             -- vendor-prefixed
           untracked="$(git ls-files --others --exclude-standard -- vendor-prefixed)"
           if [ -n "$untracked" ]; then
