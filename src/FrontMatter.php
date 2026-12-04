@@ -19,15 +19,14 @@ use WP_Post;
 class FrontMatter {
 
 	/**
-	 * The shape of the Markdown this plugin renders. Change it whenever the
-	 * output changes for every post, so Markdown cached before is rebuilt.
-	 * 2: no category or tag links. 3: arrows on pages, and from the newest
-	 * post on to the pages. 4: nothing cached for a logged-in visitor or one
-	 * with a session cookie (see Markdown Alternate's CachePolicy), so older caches, which may
-	 * hold one, are thrown away. 5: every value on one line. 6: the featured
-	 * image as `image`, which BonBon 0.6.59 reads in place of rightMarginImage.
+	 * The BonBon version whose front matter this plugin writes. It's part of
+	 * the cache token, so change it whenever the output changes for every
+	 * post, and Markdown cached before is rebuilt.
+	 *
+	 * 0.6.59: the featured image as `image`, in place of rightMarginImage.
+	 * Before it, a plain number, up to 6.
 	 */
-	const FORMAT = '6';
+	const FORMAT = '0.6.59';
 
 	/**
 	 * Hooks into Markdown Alternate.
