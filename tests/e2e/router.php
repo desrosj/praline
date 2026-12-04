@@ -5,6 +5,9 @@
  *
  * Usage: php -S localhost:8765 -t <checkout>/src tests/e2e/router.php
  *
+ * With E2E_SUBDIRECTORY=/blog, the document root holds the checkout's src/
+ * at /blog, and WordPress's index.php is found there.
+ *
  * @package Praline
  */
 
@@ -18,9 +21,10 @@ if ( '/' !== $e2e_path && is_file( $_SERVER['DOCUMENT_ROOT'] . $e2e_path ) && ! 
 	return false;
 }
 
-$_SERVER['SCRIPT_NAME']     = '/index.php';
-$_SERVER['SCRIPT_FILENAME'] = $_SERVER['DOCUMENT_ROOT'] . '/index.php';
-$_SERVER['PHP_SELF']        = '/index.php';
+$e2e_index                  = getenv( 'E2E_SUBDIRECTORY' ) . '/index.php';
+$_SERVER['SCRIPT_NAME']     = $e2e_index;
+$_SERVER['SCRIPT_FILENAME'] = $_SERVER['DOCUMENT_ROOT'] . $e2e_index;
+$_SERVER['PHP_SELF']        = $e2e_index;
 
 require __DIR__ . '/config.php';
 define( 'WP_USE_THEMES', true );
