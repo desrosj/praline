@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bca3b36e072eb4e1b2921cd08174d981",
+    "content-hash": "fe84a7298378f6dc834ff0031d39e362",
     "packages": [
         {
             "name": "joost/markdown-alternate",
@@ -6374,5 +6374,5 @@
     "platform-overrides": {
         "php": "8.2"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

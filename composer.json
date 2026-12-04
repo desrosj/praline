@@ -39,7 +39,10 @@
             "packages": ["joost/markdown-alternate"],
             "exclude_from_copy": {
                 "packages": ["yahnis-elsts/plugin-update-checker"],
-                "file_patterns": ["~markdown-alternate/(markdown-alternate\\.php|src/Plugin\\.php|src/Integration/|tests/)~"]
+                "file_patterns": [
+                    "~^(joost/markdown-alternate|league/html-to-markdown)/(?!src/|LICENSE$)~",
+                    "~markdown-alternate/(markdown-alternate\\.php|src/Plugin\\.php|src/Integration/|tests/)~"
+                ]
             },
             "delete_vendor_packages": false
         }
