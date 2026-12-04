@@ -25,6 +25,12 @@ use WP_Post;
  *
  * Upstream also serves category and tag archives as Markdown. They're left
  * out here: the outline, the arrows and search cover posts and pages only.
+ *
+ * And upstream builds a .md address's post URL, and its trailing-slash
+ * redirect, by adding the whole request path to home_url(). On a site whose
+ * home is in a subdirectory, that path already starts with it, so /blog/a.md
+ * was looked up as /blog/blog/a and answered 404. Here the home path comes
+ * off first (Markdown Alternate 1.3.0, RewriteHandler.php:112-195, 463-475).
  */
 class MarkdownRouter extends RewriteHandler {
 
@@ -34,6 +40,82 @@ class MarkdownRouter extends RewriteHandler {
 	public function register(): void {
 		parent::register();
 		add_filter( 'markdown_alternate_supported_taxonomies', '__return_empty_array' );
+	}
+
+	/**
+	 * Finds the post a .md address is for, as upstream does, with the
+	 * request's path taken from the site's home.
+	 *
+	 * @param \WP $wp WordPress environment instance.
+	 */
+	public function parse_markdown_url( \WP $wp ): void {
+		if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
+			parent::parse_markdown_url( $wp );
+			return;
+		}
+
+		// Upstream reads, unslashes and escapes it; it's only shortened here.
+		$request_uri = $_SERVER['REQUEST_URI']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$home_path   = $this->get_home_path();
+		if ( '' === $home_path || ! str_starts_with( $request_uri, $home_path . '/' ) ) {
+			parent::parse_markdown_url( $wp );
+			return;
+		}
+
+		$_SERVER['REQUEST_URI'] = substr( $request_uri, strlen( $home_path ) );
+		try {
+			parent::parse_markdown_url( $wp );
+		} finally {
+			$_SERVER['REQUEST_URI'] = $request_uri;
+		}
+	}
+
+	/**
+	 * Sends a .md address with a trailing slash on to the one without,
+	 * then answers as upstream does.
+	 */
+	public function handle_markdown_request(): void {
+		if ( get_query_var( 'markdown_request' ) ) {
+			$url = $this->get_trailing_slash_redirect_url();
+			if ( null !== $url ) {
+				wp_safe_redirect( $url, 301 );
+				exit;
+			}
+		}
+
+		parent::handle_markdown_request();
+	}
+
+	/**
+	 * Where a .md address with a trailing slash is sent, /blog/a.md/ to
+	 * /blog/a.md with any query kept, or null for any other address.
+	 */
+	public function get_trailing_slash_redirect_url(): ?string {
+		$request_uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$path        = (string) wp_parse_url( $request_uri, PHP_URL_PATH );
+		if ( ! str_ends_with( $path, '.md/' ) ) {
+			return null;
+		}
+
+		$home_path = $this->get_home_path();
+		if ( '' !== $home_path ) {
+			if ( ! str_starts_with( $path, $home_path . '/' ) ) {
+				return null;
+			}
+			$path = substr( $path, strlen( $home_path ) );
+		}
+
+		$url   = home_url( rtrim( $path, '/' ) );
+		$query = (string) wp_parse_url( $request_uri, PHP_URL_QUERY );
+		return esc_url_raw( '' === $query ? $url : $url . '?' . $query );
+	}
+
+	/**
+	 * The path of the site's home, with no trailing slash: '' at the top
+	 * of a domain, '/blog' in a subdirectory.
+	 */
+	private function get_home_path(): string {
+		return rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
 	}
 
 	/**
