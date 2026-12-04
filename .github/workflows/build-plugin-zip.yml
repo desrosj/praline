@@ -75,6 +75,7 @@ jobs:
         with:
           path: ${{ steps.zip.outputs.name }}.zip
           archive: false
+          retention-days: 14
           if-no-files-found: error
 
       - name: Link to the zip in the summary
@@ -87,5 +88,5 @@ jobs:
             echo
             echo "Download [${ZIP_NAME}.zip](${ARTIFACT_URL}) and upload it through **Plugins > Add New > Upload Plugin** to test these changes. If Praline is already installed, choose **Replace current with uploaded**."
             echo
-            echo "Downloading requires being signed in to GitHub. Artifacts expire after the repository's retention period."
+            echo "Downloading requires being signed in to GitHub. The zip is kept for 14 days."
           } >> "$GITHUB_STEP_SUMMARY"
