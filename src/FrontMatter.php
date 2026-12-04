@@ -23,10 +23,14 @@ class FrontMatter {
 	 * the cache token, so change it whenever the output changes for every
 	 * post, and Markdown cached before is rebuilt.
 	 *
+	 * A change of Praline's own for the same BonBon version adds +1, +2 and
+	 * so on.
+	 *
+	 * 0.6.59+1: the featured image under the title, in the Markdown.
 	 * 0.6.59: the featured image as `image`, in place of rightMarginImage.
 	 * Before it, a plain number, up to 6.
 	 */
-	const FORMAT = '0.6.59';
+	const FORMAT = '0.6.59+1';
 
 	/**
 	 * Hooks into Markdown Alternate.
@@ -83,9 +87,10 @@ class FrontMatter {
 			'content' => get_permalink( $post ),
 		);
 
-		// The picture that stands for the whole page. BonBon doesn't draw it in
-		// the page; a renderer may use it, for one, as the card for a shared link.
-		$image = $this->get_image( $post );
+		// The picture that stands for the whole page. BonBon doesn't draw it
+		// (FeaturedImage puts it in the text for that); a renderer may use it,
+		// for one, as the card for a shared link.
+		$image = FeaturedImage::url( $post );
 		if ( '' !== $image ) {
 			$lines['image'] = array(
 				'type'    => 'url',
@@ -264,27 +269,5 @@ class FrontMatter {
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * The featured image's address, when it's a format a picture of the page
-	 * can be shown in: PNG, JPEG, GIF or WebP, never SVG.
-	 *
-	 * @param WP_Post $post The post.
-	 * @return string The address, or '' when there's none that can be shown.
-	 */
-	private function get_image( WP_Post $post ): string {
-		$attachment_id = (int) get_post_thumbnail_id( $post );
-		if ( ! $attachment_id ) {
-			return '';
-		}
-
-		$showable = array( 'image/png', 'image/jpeg', 'image/gif', 'image/webp' );
-		if ( ! in_array( get_post_mime_type( $attachment_id ), $showable, true ) ) {
-			return '';
-		}
-
-		$url = wp_get_attachment_url( $attachment_id );
-		return is_string( $url ) ? $url : '';
 	}
 }

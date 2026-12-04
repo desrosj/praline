@@ -17,6 +17,7 @@ Serves your posts and pages as Markdown for BonBon, the browser for the Markdown
 Beyond the Markdown itself, Praline gives BonBon everything it reads:
 
 * **Front matter** on every page: `pubDate`, `description` (a handwritten excerpt), `link` (the HTML page), `image` (the featured image, the picture that stands for the page), and `urlPrev` and `urlNext` for the arrows.
+* **The featured image under the title**, in the Markdown itself, unless the post already starts with it.
 * **A table of contents** at `/.well-known/toc.opml`: the posts by year, month and day, newest first, then the pages.
 * **Arrows that run one way through the whole site**: from the oldest post to the newest, on to the front page, then through the pages.
 * **Site search**, named in `/.well-known/bonbon.json`.

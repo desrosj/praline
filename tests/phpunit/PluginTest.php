@@ -78,6 +78,7 @@ class PluginTest extends WP_UnitTestCase {
 		$this->assertContains( Praline\SiteVersion::class, $classes );
 		$this->assertContains( Praline\NoindexPolicy::class, $classes );
 		$this->assertContains( Praline\FrontMatter::class, $classes );
+		$this->assertContains( Praline\FeaturedImage::class, $classes );
 		$this->assertContains( Praline\Router::class, $classes );
 		$this->assertContains( Praline\PostsIndex::class, $classes );
 		$this->assertContains( Praline\ContentLocation::class, $classes );
@@ -100,6 +101,7 @@ class PluginTest extends WP_UnitTestCase {
 		sort( $classes );
 		$expected = array(
 			Praline\ContentLocation::class,
+			Praline\FeaturedImage::class,
 			Praline\FrontMatter::class,
 			Praline\NoindexPolicy::class,
 			Praline\PostsIndex::class,
