@@ -126,4 +126,79 @@ class MarkdownRouterTest extends WP_UnitTestCase {
 
 		$this->assertNull( $this->redirect_from( get_category_link( $category ) ) );
 	}
+
+	/**
+	 * The post upstream's parse_markdown_url() finds for a request path.
+	 */
+	private function post_for_md( string $request_uri ): ?int {
+		$_SERVER['REQUEST_URI'] = $request_uri;
+		$wp                     = new WP();
+		( new MarkdownRouter() )->parse_markdown_url( $wp );
+		return isset( $wp->query_vars['p'] ) ? (int) $wp->query_vars['p'] : null;
+	}
+
+	public function test_a_md_address_finds_its_post_at_the_top_of_a_domain() {
+		$post = self::factory()->post->create( array( 'post_name' => 'silent-sunday', 'post_date' => '2026-11-02 09:00:00' ) );
+
+		$this->assertSame( $post, $this->post_for_md( '/2026/11/02/silent-sunday.md' ) );
+	}
+
+	public function test_a_md_address_finds_its_post_when_the_home_is_in_a_subdirectory() {
+		update_option( 'home', 'http://example.org/blog' );
+		$post = self::factory()->post->create( array( 'post_name' => 'silent-sunday', 'post_date' => '2026-11-02 09:00:00' ) );
+
+		$this->assertSame( $post, $this->post_for_md( '/blog/2026/11/02/silent-sunday.md' ) );
+	}
+
+	public function test_a_md_address_finds_its_page_when_the_home_is_in_a_subdirectory() {
+		update_option( 'home', 'http://example.org/blog' );
+		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_name' => 'about' ) );
+
+		$this->assertSame( $page, $this->post_for_md( '/blog/about.md' ) );
+	}
+
+	public function test_index_md_finds_the_static_front_page_when_the_home_is_in_a_subdirectory() {
+		update_option( 'home', 'http://example.org/blog' );
+		$page = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		update_option( 'show_on_front', 'page' );
+		update_option( 'page_on_front', $page );
+
+		$this->assertSame( $page, $this->post_for_md( '/blog/index.md' ) );
+	}
+
+	public function test_a_md_address_outside_a_subdirectory_home_finds_nothing() {
+		update_option( 'home', 'http://example.org/blog' );
+		self::factory()->post->create( array( 'post_name' => 'silent-sunday', 'post_date' => '2026-11-02 09:00:00' ) );
+
+		$this->assertNull( $this->post_for_md( '/elsewhere/2026/11/02/silent-sunday.md' ) );
+	}
+
+	public function test_the_request_uri_is_left_as_it_was() {
+		update_option( 'home', 'http://example.org/blog' );
+		self::factory()->post->create( array( 'post_name' => 'silent-sunday', 'post_date' => '2026-11-02 09:00:00' ) );
+
+		$this->post_for_md( '/blog/2026/11/02/silent-sunday.md' );
+		$this->assertSame( '/blog/2026/11/02/silent-sunday.md', $_SERVER['REQUEST_URI'] );
+	}
+
+	public function test_a_trailing_slash_is_dropped_from_a_md_address() {
+		$_SERVER['REQUEST_URI'] = '/about.md/?x=1';
+
+		$this->assertSame( home_url( '/about.md?x=1' ), ( new MarkdownRouter() )->get_trailing_slash_redirect_url() );
+	}
+
+	public function test_a_trailing_slash_is_dropped_from_a_md_address_when_the_home_is_in_a_subdirectory() {
+		update_option( 'home', 'http://example.org/blog' );
+		$_SERVER['REQUEST_URI'] = '/blog/about.md/';
+
+		$this->assertSame( 'http://example.org/blog/about.md', ( new MarkdownRouter() )->get_trailing_slash_redirect_url() );
+	}
+
+	public function test_no_trailing_slash_redirect_for_other_addresses() {
+		$router = new MarkdownRouter();
+		foreach ( array( '/about.md', '/about/', '/about.mdx/' ) as $request_uri ) {
+			$_SERVER['REQUEST_URI'] = $request_uri;
+			$this->assertNull( $router->get_trailing_slash_redirect_url(), $request_uri );
+		}
+	}
 }

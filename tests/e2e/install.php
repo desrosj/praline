@@ -15,7 +15,7 @@ if ( 'cli' !== PHP_SAPI ) {
 
 define( 'WP_INSTALLING', true );
 $_SERVER['HTTP_HOST']   = 'localhost';
-$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['REQUEST_URI'] = getenv( 'E2E_SUBDIRECTORY' ) . '/';
 require __DIR__ . '/config.php';
 require ABSPATH . 'wp-settings.php';
 require ABSPATH . 'wp-admin/includes/upgrade.php';

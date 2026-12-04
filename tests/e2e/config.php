@@ -18,7 +18,7 @@ define( 'DB_HOST', getenv( 'E2E_DB_HOST' ) ?: '127.0.0.1' );
 define( 'DB_CHARSET', 'utf8mb4' );
 define( 'DB_COLLATE', '' );
 
-$e2e_url = 'http://localhost:' . ( getenv( 'E2E_PORT' ) ?: '8765' );
+$e2e_url = 'http://localhost:' . ( getenv( 'E2E_PORT' ) ?: '8765' ) . getenv( 'E2E_SUBDIRECTORY' );
 define( 'WP_HOME', $e2e_url );
 define( 'WP_SITEURL', $e2e_url );
 define( 'WP_DEBUG', true );

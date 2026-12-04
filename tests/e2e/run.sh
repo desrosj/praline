@@ -6,13 +6,18 @@
 # ../markdown-alternate) is active too, and serves the Markdown in place of
 # the bundled copy. Needs php, curl, and a MySQL server (root, no password,
 # on 127.0.0.1 unless E2E_DB_* say otherwise). Drops and recreates the
-# database named by E2E_DB_NAME (praline_e2e).
+# database named by E2E_DB_NAME (praline_e2e). With E2E_SUBDIRECTORY=/blog,
+# the site is served from /blog rather than the top of the domain.
 
 set -u
 cd "$(dirname "$0")"
 
 PORT="${E2E_PORT:-8765}"
-BASE="http://localhost:$PORT"
+SUBDIRECTORY="${E2E_SUBDIRECTORY:-}"
+if [ -n "$SUBDIRECTORY" ] && ! [[ "$SUBDIRECTORY" =~ ^(/[a-z0-9-]+)+$ ]]; then
+	echo "E2E_SUBDIRECTORY must be a path like /blog"; exit 1
+fi
+BASE="http://localhost:$PORT$SUBDIRECTORY"
 DB="${E2E_DB_NAME:-praline_e2e}"
 DOCROOT="$(cd ../../../../.. && pwd)"
 BONBON_ACCEPT='Accept: text/markdown, text/x-opml'
@@ -30,9 +35,21 @@ rm -f "$E2E_LOG"
 
 IDS="$(php install.php)" || { echo "install failed"; exit 1; }
 
-php -S "localhost:$PORT" -t "$DOCROOT" router.php >/dev/null 2>&1 &
+# For a subdirectory, serve a folder that holds the checkout at that path.
+SERVER_ROOT="$DOCROOT"
+if [ -n "$SUBDIRECTORY" ]; then
+	SERVER_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/praline-e2e-root.XXXXXX")"
+	mkdir -p "$SERVER_ROOT$(dirname "$SUBDIRECTORY")"
+	ln -s "$DOCROOT" "$SERVER_ROOT$SUBDIRECTORY"
+fi
+cleanup() {
+	kill $SERVER ${PLUGIN_SERVER:-} 2>/dev/null
+	if [ "$SERVER_ROOT" != "$DOCROOT" ]; then rm -rf "$SERVER_ROOT"; fi
+}
+
+php -S "localhost:$PORT" -t "$SERVER_ROOT" router.php >/dev/null 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null' EXIT
+trap cleanup EXIT
 for _ in $(seq 50); do curl -s -o /dev/null "$BASE/" && break; sleep 0.1; done
 
 passed=0
@@ -150,6 +167,8 @@ else
 fi
 got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$BONBON_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post.md")"
 [ "$got" = "200 text/markdown; charset=UTF-8" ]; check "$label serves a .md address ($got)" $?
+got="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "$BONBON_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post.md/")"
+[ "$got" = "301 $BASE/2026/11/02/newer-rhubarb-post.md" ]; check "and sends one with a trailing slash on to it ($got)" $?
 curl -s -H "$BONBON_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post.md" | grep -q '^categories:'; [ $? -ne 0 ]; check "its front matter has no category links" $?
 links="$(curl -s -H "$BROWSER_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post/" | grep -c 'rel="alternate" type="text/markdown"')"
 [ "$links" = "1" ]; check "the HTML page has one Markdown alternate link, not one from each copy ($links)" $?
@@ -158,7 +177,6 @@ echo "Dev scripts don't run over the web"
 PLUGIN_PORT=$((PORT + 1))
 php -S "localhost:$PLUGIN_PORT" -t "$(cd ../.. && pwd)" >/dev/null 2>&1 &
 PLUGIN_SERVER=$!
-trap 'kill $SERVER $PLUGIN_SERVER 2>/dev/null' EXIT
 for _ in $(seq 50); do curl -s -o /dev/null "http://localhost:$PLUGIN_PORT/" && break; sleep 0.1; done
 for script in tests/e2e/install.php bin/mark-modified.php; do
 	body="$(curl -s "http://localhost:$PLUGIN_PORT/$script")"
