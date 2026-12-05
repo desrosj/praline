@@ -38,7 +38,7 @@ jobs:
   # Performs the following steps:
   # - Checks out the repository.
   # - Changes the `Version` header in `praline.php` to `<version>-pr<number>.<short sha>`.
-  # - Builds `praline-pr<number>-<short sha>.zip` with `git archive`.
+  # - Builds a zip named after the changed version, for example `praline-1.0.0-pr33.abc1234.zip`, with `git archive`.
   # - Uploads the zip as-is (not wrapped in a second zip), so the download installs directly.
   # - Links to the zip in the run's summary.
   build:
@@ -63,10 +63,8 @@ jobs:
         run: |
           short_sha="${HEAD_SHA:0:7}"
           if [ -n "$PR_NUMBER" ]; then
-            name="praline-pr${PR_NUMBER}-${short_sha}"
             suffix="pr${PR_NUMBER}.${short_sha}"
           else
-            name="praline-${short_sha}"
             suffix="dev.${short_sha}"
           fi
 
@@ -81,6 +79,7 @@ jobs:
           # version) and `dev` as a pre-release (older), and both are older than
           # `x.y.z+1`.
           test_version="${version}-${suffix}"
+          name="praline-${test_version}"
           sed -i "s/^\( \* Version: *\)${version}$/\1${test_version}/" praline.php
           echo "Version: ${version} -> ${test_version}"
           grep -n '^ \* Version:' praline.php
