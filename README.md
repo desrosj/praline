@@ -41,7 +41,7 @@ So ◀ on a post is the older one, ▶ on the newest post goes to the front page
 
 ## What is linked
 
-Only content that is actually served as Markdown is linked anywhere: published, supported types, not password protected, not skipped as noindexed, and not the posts page (its Markdown would be empty, since WordPress shows the list of posts in its place).
+Only content that is actually served as Markdown is linked anywhere: published, supported types, not password protected, not skipped as noindexed, and not the posts page. The posts page's Markdown is served, at its own `.md` address, but it isn't in the outline or on the arrows yet.
 
 A post's cached Markdown is rebuilt when that post is edited. Every post's cached Markdown and the outline are rebuilt when a post or page is published or unpublished, when a published one's title, date, slug, password, parent, order or Yoast noindex setting changes, or when the front page, posts page, site name or permalinks change. Those are what the outline and the arrows show, so an edit to anything else, such as a post's text, rebuilds only that post. `FrontMatter::FORMAT` is part of the cache token; change it whenever the output changes for every post.
 
