@@ -19,8 +19,10 @@ While the standalone plugin serves the Markdown, its own rules decide which addr
 | `pubDate` | publish time, RFC 822, GMT | `{{page.pubDate}}` |
 | `description` | the handwritten excerpt, when there is one | `{{page.description}}` |
 | `link` | the HTML permalink (for a Page Links To post, the page it links to) | makes the title a link |
-| `image` | the featured image (PNG, JPEG, GIF, WebP; never SVG) | nothing in the page: it stands for the page, for example as the card for a shared link |
+| `image` | the featured image (PNG, JPEG, GIF, WebP; never SVG) | nothing: it stands for the page, for example as the card for a shared link (the picture in the page comes from the text, below) |
 | `urlPrev`, `urlNext` | the `.md` before and after it in one line through the site (below) | the ◀ ▶ arrows |
+
+**The featured image under the title**, as an image alone in its paragraph, with the image's alt text, which BonBon shows centered with the alt text as its caption. It's left out when the text already starts with that image, at any size.
 
 **`/.well-known/toc.opml`**: the table of contents.
 - The posts come first, as `calendarYear` → `calendarMonth` → `calendarDay` nodes, newest first, the shape of Scripting News's outline. A day's line is its newest post, and that day's other posts sit under it.

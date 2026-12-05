@@ -65,6 +65,7 @@ class Plugin {
 			new SiteVersion(),
 			new NoindexPolicy(),
 			new FrontMatter(),
+			new FeaturedImage(),
 			new Router(),
 			new PostsIndex(),
 			new ContentLocation(),
