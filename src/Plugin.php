@@ -66,6 +66,7 @@ class Plugin {
 			new NoindexPolicy(),
 			new FrontMatter(),
 			new Router(),
+			new PostsIndex(),
 			new ContentLocation(),
 		);
 		if ( null === $this->standalone_version ) {

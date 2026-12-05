@@ -54,7 +54,7 @@ class Search {
 			$lines[] = sprintf(
 				'%d. [%s](%s), %s',
 				$i + 1,
-				$this->link_text( get_the_title( $post ) ),
+				self::link_text( get_the_title( $post ) ),
 				Servable::markdown_url( $post ),
 				get_the_date( '', $post )
 			);
@@ -104,7 +104,7 @@ class Search {
 	 *
 	 * @param string $title The title, as get_the_title() gives it.
 	 */
-	private function link_text( string $title ): string {
+	public static function link_text( string $title ): string {
 		$text = html_entity_decode( wp_strip_all_tags( $title ), ENT_QUOTES, 'UTF-8' );
 		return addcslashes( $text, '\\[]<>&' );
 	}

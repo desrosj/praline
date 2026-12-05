@@ -79,6 +79,7 @@ class PluginTest extends WP_UnitTestCase {
 		$this->assertContains( Praline\NoindexPolicy::class, $classes );
 		$this->assertContains( Praline\FrontMatter::class, $classes );
 		$this->assertContains( Praline\Router::class, $classes );
+		$this->assertContains( Praline\PostsIndex::class, $classes );
 		$this->assertContains( Praline\ContentLocation::class, $classes );
 	}
 
@@ -101,6 +102,7 @@ class PluginTest extends WP_UnitTestCase {
 			Praline\ContentLocation::class,
 			Praline\FrontMatter::class,
 			Praline\NoindexPolicy::class,
+			Praline\PostsIndex::class,
 			Praline\Router::class,
 			Praline\SiteVersion::class,
 		);

@@ -34,15 +34,16 @@ final readonly class Response {
 	/**
 	 * A 200 with a body of the given type.
 	 *
-	 * @param string $content_type The Content-Type, without the charset.
-	 * @param string $body         The body.
+	 * @param string                $content_type The Content-Type, without the charset.
+	 * @param string                $body         The body.
+	 * @param array<string, string> $headers      Any other headers.
 	 */
-	public function __construct( string $content_type, public string $body ) {
+	public function __construct( string $content_type, public string $body, array $headers = array() ) {
 		$this->status  = 200;
 		$this->headers = array(
 			'Content-Type'           => $content_type . '; charset=UTF-8',
 			'X-Content-Type-Options' => 'nosniff',
-		);
+		) + $headers;
 	}
 
 	/**

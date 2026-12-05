@@ -102,7 +102,7 @@ first_page="$(echo "$toc" | grep -o 'url="[^"]*\.md"' | grep -v '/2026/' | head 
 [ "$first_page" = "url=\"$BASE/index.md\"" ]; check "the front page is the first page, after the posts" $?
 echo "$toc" | grep -q 'type="calendarYear" name="2026"'; check "posts are under a 2026 calendarYear" $?
 echo "$toc" | grep -q 'protected-rhubarb-post'; [ $? -ne 0 ]; check "the protected post isn't listed" $?
-echo "$toc" | grep -q "$BASE/blog.md"; [ $? -ne 0 ]; check "the posts page isn't listed" $?
+echo "$toc" | grep -q "$BASE/news.md"; [ $? -ne 0 ]; check "the posts page isn't listed" $?
 all_ok=0
 for url in $(echo "$toc" | grep -o 'url="[^"]*"' | sed 's/url="//; s/"$//'); do
 	got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$BONBON_ACCEPT" "$url")"
@@ -173,12 +173,45 @@ curl -s -H "$BONBON_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post.md" | grep -q '
 links="$(curl -s -H "$BROWSER_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post/" | grep -c 'rel="alternate" type="text/markdown"')"
 [ "$links" = "1" ]; check "the HTML page has one Markdown alternate link, not one from each copy ($links)" $?
 
+echo "The posts page"
+h="$(headers -H "$BONBON_ACCEPT" "$BASE/news/")"
+echo "$h" | grep -q '^HTTP/1.1 303'; check "BonBon is sent on with a 303" $?
+[ "$(echo "$h" | header_value Location)" = "$BASE/news.md" ]; check "to /news.md" $?
+got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$BASE/news.md")"
+[ "$got" = "200 text/markdown; charset=UTF-8" ]; check "which answers Markdown ($got)" $?
+blog="$(curl -s "$BASE/news.md")"
+echo "$blog" | grep -qx '# News'; check "titled with the posts page's title" $?
+echo "$blog" | grep -qx "## \[Newer rhubarb post\]($BASE/2026/11/02/newer-rhubarb-post.md)"; check "listing a post, linked to its Markdown" $?
+echo "$blog" | grep -q "($BASE/2026/11/03/protected-rhubarb-post/)"; check "and the protected post, linked to its HTML" $?
+echo "$blog" | grep -q 'Secret'; [ $? -ne 0 ]; check "without its text" $?
+got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/news/page/2.md")"
+[ "$got" = "404" ]; check "a page past the last is a 404 ($got)" $?
+
+echo "Latest posts on the front page"
+php show-posts-on-front.php || { echo "switching the front page failed"; exit 1; }
+h="$(headers -H "$BONBON_ACCEPT" "$BASE/")"
+echo "$h" | grep -q '^HTTP/1.1 303'; check "BonBon is sent on with a 303" $?
+[ "$(echo "$h" | header_value Location)" = "$BASE/index.md" ]; check "to /index.md" $?
+final="$(curl -s -L -o /dev/null -w '%{url_effective} %{http_code} %{content_type}' -H "$BONBON_ACCEPT" "$BASE/")"
+[ "$final" = "$BASE/index.md 200 text/markdown; charset=UTF-8" ]; check "following it, BonBon gets Markdown at /index.md ($final)" $?
+home="$(curl -s "$BASE/index.md")"
+echo "$home" | grep -qx '# BonBon E2E'; check "titled with the site's name" $?
+echo "$home" | grep -qx "urlPrev: \"$BASE/page/2.md\""; check "its left arrow goes to the older posts" $?
+h="$(headers -H "$BONBON_ACCEPT" "$BASE/page/2/")"
+[ "$(echo "$h" | header_value Location)" = "$BASE/page/2.md" ]; check "the second page is sent on to /page/2.md" $?
+page2="$(curl -s "$BASE/page/2.md")"
+echo "$page2" | grep -qx "## \[Newer rhubarb post\]($BASE/2026/11/02/newer-rhubarb-post.md)"; check "which lists the next post" $?
+echo "$page2" | grep -qx "urlNext: \"$BASE/index.md\""; check "with a right arrow back to /index.md" $?
+echo "$page2" | grep -qx "urlPrev: \"$BASE/page/3.md\""; check "and a left arrow on to /page/3.md" $?
+got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/page/9.md")"
+[ "$got" = "404" ]; check "a page past the last is a 404 ($got)" $?
+
 echo "Dev scripts don't run over the web"
 PLUGIN_PORT=$((PORT + 1))
 php -S "localhost:$PLUGIN_PORT" -t "$(cd ../.. && pwd)" >/dev/null 2>&1 &
 PLUGIN_SERVER=$!
 for _ in $(seq 50); do curl -s -o /dev/null "http://localhost:$PLUGIN_PORT/" && break; sleep 0.1; done
-for script in tests/e2e/install.php bin/mark-modified.php; do
+for script in tests/e2e/install.php tests/e2e/show-posts-on-front.php bin/mark-modified.php; do
 	body="$(curl -s "http://localhost:$PLUGIN_PORT/$script")"
 	[ -z "$body" ]; check "$script over the web does nothing (${#body} bytes)" $?
 done

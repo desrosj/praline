@@ -2,6 +2,10 @@
 
 All notable changes to Praline are listed here, newest first.
 
+## Unreleased
+
+- **The latest posts as Markdown.** A front page that shows the latest posts is answered at `/index.md`, and a posts page at its own `.md` address (`/blog.md`), with `/page/2.md` and so on for the pages after the first. The posts and their order are the ones the HTML page shows. Each post's date is under its title, in italics: *Published on: December 4, 2026*. In a block theme, each post is shown whole, as an excerpt, or as a title, the way the template's Query Loop shows it, with the rest of the template's main part around the list. In a classic theme, each post is shown whole or as an excerpt, as the site's feeds show it. The arrows go on to older and newer pages of the list. ([#27](https://github.com/desrosj/praline/issues/27))
+
 ## 1.0.0
 
 Hello, world! This is Praline's first release.
