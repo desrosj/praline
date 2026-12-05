@@ -2,9 +2,13 @@
 
 All notable changes to Praline are listed here, newest first.
 
-## Unreleased
+## 1.1.0
 
 - **The latest posts as Markdown.** A front page that shows the latest posts is answered at `/index.md`, and a posts page at its own `.md` address (`/blog.md`), with `/page/2.md` and so on for the pages after the first. The posts and their order are the ones the HTML page shows. Each post's date is under its title, in italics: *Published on: December 4, 2026*. In a block theme, each post is shown whole, as an excerpt, or as a title, the way the template's Query Loop shows it, with the rest of the template's main part around the list. In a classic theme, each post is shown whole or as an excerpt, as the site's feeds show it. The arrows go on to older and newer pages of the list. ([#27](https://github.com/desrosj/praline/issues/27))
+- **The featured image is sent as `image`.** BonBon 0.6.59 replaced `rightMarginImage` with `image`, the picture that stands for the whole page, and ignores the old name. Markdown cached by 1.0.0 is rebuilt, so every post gets the new name. ([#28](https://github.com/desrosj/praline/pull/28))
+- **Cached Markdown is marked with the BonBon version it was made for.** The output format in the cache token, `FrontMatter::FORMAT`, was a counter that went up whenever the output changed for every post. It is now the version of BonBon whose front matter Praline writes, `0.6.59`, so the token reads `praline:0.6.59:<site version>`. ([#29](https://github.com/desrosj/praline/pull/29))
+- **`.md` addresses work on sites whose home is in a subdirectory,** such as `https://example.com/blog/`. Before, every `.md` address there answered 404, and `/blog/a.md/` was redirected to `/blog/blog/a.md`. With the standalone Markdown Alternate plugin active, it serves `.md` addresses itself and still has this bug. ([#26](https://github.com/desrosj/praline/issues/26))
+- **The bundled code is built with Strauss 0.32.0**, up from 0.22.6. In `vendor-prefixed/`, only Composer's list of the bundled packages and one code comment changed, so the bundled code works the same. ([#17](https://github.com/desrosj/praline/pull/17))
 
 ## 1.0.0
 

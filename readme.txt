@@ -4,7 +4,7 @@ Tags: markdown, bonbon, opml, content negotiation, table of contents
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,9 +20,10 @@ Beyond the Markdown itself, Praline gives BonBon everything it reads:
 * **A table of contents** at `/.well-known/toc.opml`: the posts by year, month and day, newest first, then the pages.
 * **Arrows that run one way through the whole site**: from the oldest post to the newest, on to the front page, then through the pages.
 * **Site search**, named in `/.well-known/bonbon.json`.
+* **The latest posts as Markdown**, on a front page that shows them (`/index.md`) and on the posts page (`/blog.md`), with the posts the HTML page shows.
 * **`Content-Location`**, naming the `.md` file when Markdown is served at an address that isn't one.
 
-Only content anyone can read is served as Markdown or linked anywhere: published, not password protected, not hidden from search engines with Yoast SEO, and not the posts page. Category, tag, author and date archives keep answering with their HTML.
+Only content anyone can read is served as Markdown or linked anywhere: published, not password protected, and not hidden from search engines with Yoast SEO. Category, tag, author and date archives keep answering with their HTML.
 
 Praline needs no other plugin. It includes the parts of [Markdown Alternate](https://github.com/ProgressPlanner/markdown-alternate) that turn posts into Markdown, and Markdown Alternate's `markdown_alternate_*` filters all still work.
 
