@@ -23,14 +23,14 @@ class FrontMatter {
 	 * the cache token, so change it whenever the output changes for every
 	 * post, and Markdown cached before is rebuilt.
 	 *
-	 * A change of Praline's own for the same BonBon version adds +1, +2 and
-	 * so on.
+	 * A change of Praline's own for the same BonBon version adds a fourth
+	 * number: .1, .2 and so on.
 	 *
-	 * 0.6.59+1: the featured image under the title, in the Markdown.
+	 * 0.6.59.1: the featured image under the title, in the Markdown.
 	 * 0.6.59: the featured image as `image`, in place of rightMarginImage.
 	 * Before it, a plain number, up to 6.
 	 */
-	const FORMAT = '0.6.59+1';
+	const FORMAT = '0.6.59.1';
 
 	/**
 	 * Hooks into Markdown Alternate.
