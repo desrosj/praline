@@ -6,6 +6,11 @@
 # through Plugins > Add New > Upload Plugin to test a pull request's changes on a real site.
 # `vendor-prefixed/` is committed, so no build step is needed.
 #
+# The zip's `Version` header is changed to mark it as a test build, for example
+# `1.0.0` becomes `1.0.0-pr33.abc1234`. WordPress compares versions with PHP's
+# `version_compare()`, which sees this as newer than `1.0.0` but older than `1.0.1`, so a
+# site testing the zip is offered the next release as an update once it ships.
+#
 # The zip is attached to the workflow run as an artifact. The run's summary links to it.
 ##
 name: Build Plugin Zip
@@ -32,6 +37,7 @@ jobs:
   #
   # Performs the following steps:
   # - Checks out the repository.
+  # - Changes the `Version` header in `praline.php` to `<version>-pr<number>.<short sha>`.
   # - Builds `praline-pr<number>-<short sha>.zip` with `git archive`.
   # - Uploads the zip as-is (not wrapped in a second zip), so the download installs directly.
   # - Links to the zip in the run's summary.
@@ -58,16 +64,38 @@ jobs:
           short_sha="${HEAD_SHA:0:7}"
           if [ -n "$PR_NUMBER" ]; then
             name="praline-pr${PR_NUMBER}-${short_sha}"
+            suffix="pr${PR_NUMBER}.${short_sha}"
           else
             name="praline-${short_sha}"
+            suffix="dev.${short_sha}"
           fi
 
-          git archive --format=zip --prefix=praline/ --output="${name}.zip" HEAD
+          version="$(sed -n 's/^ \* Version: *\([^ ]*\)$/\1/p' praline.php)"
+          if [ -z "$version" ]; then
+            echo "::error file=praline.php::Could not find the Version header."
+            exit 1
+          fi
+
+          # The suffix only works if it sorts between this version and the next one.
+          # `version_compare()` reads `pr` as a "patch level" (newer than the bare
+          # version) and `dev` as a pre-release (older), and both are older than
+          # `x.y.z+1`.
+          test_version="${version}-${suffix}"
+          sed -i "s/^\( \* Version: *\)${version}$/\1${test_version}/" praline.php
+          echo "Version: ${version} -> ${test_version}"
+          grep -n '^ \* Version:' praline.php
+
+          # Archive a tree with the changed header, so `.gitattributes` still decides what is
+          # left out, without making a commit.
+          git add praline.php
+          tree="$(git write-tree)"
+          git archive --format=zip --prefix=praline/ --output="${name}.zip" "$tree"
 
           echo "Contents of ${name}.zip:"
           unzip -l "${name}.zip"
 
           echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "version=${test_version}" >> "$GITHUB_OUTPUT"
 
       - name: Upload the zip
         id: upload
@@ -81,12 +109,15 @@ jobs:
       - name: Link to the zip in the summary
         env:
           ZIP_NAME: ${{ steps.zip.outputs.name }}
+          ZIP_VERSION: ${{ steps.zip.outputs.version }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
         run: |
           {
             echo "## Plugin zip"
             echo
             echo "Download [${ZIP_NAME}.zip](${ARTIFACT_URL}) and upload it through **Plugins > Add New > Upload Plugin** to test these changes. If Praline is already installed, choose **Replace current with uploaded**."
+            echo
+            echo "The zip's version is \`${ZIP_VERSION}\`. WordPress treats it as older than the next release, so the site will be offered that release as an update."
             echo
             echo "Downloading requires being signed in to GitHub. The zip is kept for 14 days."
           } >> "$GITHUB_STEP_SUMMARY"
