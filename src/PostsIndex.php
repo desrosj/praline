@@ -176,6 +176,20 @@ class PostsIndex {
 	}
 
 	/**
+	 * The line under a post's title: its date, in italics so it stands
+	 * apart from the text.
+	 *
+	 * @param \WP_Post $post The post.
+	 */
+	private static function published_on( \WP_Post $post ): string {
+		/* translators: %s: The post's date. */
+		$text = sprintf( __( 'Published on: %s', 'praline' ), get_the_date( '', $post ) );
+
+		// A date format can hold characters Markdown reads: keep them as they are.
+		return '*' . addcslashes( $text, '\\*_[]<>&`' ) . '*';
+	}
+
+	/**
 	 * The main query's posts: each one's title, linked to its Markdown,
 	 * its date, and as much of it as the page shows.
 	 *
@@ -197,7 +211,7 @@ class PostsIndex {
 			$post     = get_post();
 			$servable = Servable::is_servable( $post );
 			$url      = $servable ? Servable::markdown_url( $post ) : Servable::local_permalink( $post );
-			$entry    = '## [' . Search::link_text( get_the_title( $post ) ) . '](' . $url . ")\n\n" . get_the_date( '', $post );
+			$entry    = '## [' . Search::link_text( get_the_title( $post ) ) . '](' . $url . ")\n\n" . self::published_on( $post );
 
 			$html = '';
 			if ( $servable && BlogTemplate::FULL === $show ) {

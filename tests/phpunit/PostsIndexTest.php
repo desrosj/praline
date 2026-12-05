@@ -144,6 +144,20 @@ class PostsIndexTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'One rhubarb', $markdown, 'Only posts_per_page of them.' );
 	}
 
+	public function test_each_post_shows_its_date_in_italics() {
+		update_option( 'date_format', 'F j, Y' );
+		$markdown = $this->markdown_at( home_url( '/index.md' ) );
+
+		$this->assertStringContainsString( ")\n\n*Published on: November 3, 2026*\n", $markdown );
+	}
+
+	public function test_markdown_in_the_date_format_is_escaped() {
+		update_option( 'date_format', '*j*_Y' );
+		$markdown = $this->markdown_at( home_url( '/index.md' ) );
+
+		$this->assertStringContainsString( '*Published on: \\*3\\*\\_2026*', $markdown );
+	}
+
 	public function test_page_2_md_lists_the_next_page() {
 		$markdown = $this->markdown_at( home_url( '/page/2.md' ) );
 
