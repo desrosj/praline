@@ -2,9 +2,10 @@
 
 All notable changes to Praline are listed here, newest first.
 
-## Unreleased
+## 1.1.1
 
-- **The featured image under the title.** BonBon 0.6.59 no longer draws a picture named in the front matter, so the featured image now comes in the Markdown, between the title and the text, with its alt text. It's left out when the text already starts with the same image, at any size. The `image` field stays in the front matter.
+- **The featured image under the title.** BonBon 0.6.59 no longer draws a picture named in the front matter, so the featured image now comes in the Markdown, between the title and the text, with its alt text. It's left out when the text already starts with the same image, at any size. The `image` field stays in the front matter. Markdown cached by 1.1.0 is rebuilt, so every post gets its image. ([#34](https://github.com/desrosj/praline/pull/34))
+- **A change of Praline's own output adds a fourth number to the format.** `FrontMatter::FORMAT` is now `0.6.59.1`, so the cache token reads `praline:0.6.59.1:<site version>`. ([#34](https://github.com/desrosj/praline/pull/34))
 
 ## 1.1.0
 
