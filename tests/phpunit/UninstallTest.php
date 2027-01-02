@@ -6,6 +6,7 @@
  */
 
 use Praline\BonbonJson;
+use Praline\ReadingSettings;
 use Praline\SiteVersion;
 use Praline\TableOfContents;
 use Praline\Upgrade;
@@ -52,6 +53,18 @@ class UninstallTest extends WP_UnitTestCase {
 		$this->uninstall();
 
 		$this->assertFalse( get_option( Upgrade::OPTION ) );
+	}
+
+	public function test_removes_the_reading_settings() {
+		foreach ( array_keys( ReadingSettings::FIELDS ) as $option ) {
+			update_option( $option, 'https://example.org/' );
+		}
+
+		$this->uninstall();
+
+		foreach ( array_keys( ReadingSettings::FIELDS ) as $option ) {
+			$this->assertFalse( get_option( $option ) );
+		}
 	}
 
 	public function test_removes_every_posts_cached_markdown() {

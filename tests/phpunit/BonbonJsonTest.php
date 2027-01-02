@@ -83,6 +83,7 @@ class BonbonJsonTest extends WP_UnitTestCase {
 		return array(
 			'update socket' => array( 'praline_url_update_socket', 'urlUpdateSocket' ),
 			'mirror of'     => array( 'praline_url_mirror_of', 'urlMirrorOf' ),
+			'search'        => array( 'praline_url_search', 'urlSearch' ),
 		);
 	}
 
@@ -239,6 +240,26 @@ class BonbonJsonTest extends WP_UnitTestCase {
 		$this->upload( '' );
 
 		$this->assertFalse( ( new BonbonJson( $this->root ) )->is_managed() );
+	}
+
+	public function test_reset_replaces_a_file_someone_changed_and_manages_it() {
+		$this->upload( '{"urlSearch":"https://example.net/search"}' );
+		$file = new BonbonJson( $this->root );
+		$file->create();
+
+		$this->assertTrue( $file->reset() );
+
+		$this->assertSame( BonbonJson::contents(), file_get_contents( $this->file() ) );
+		update_option( 'home', 'http://moved.example.org' );
+		$this->assertTrue( $file->is_managed(), 'The stored hash is the new file\'s.' );
+	}
+
+	public function test_reset_says_when_it_could_not() {
+		$this->upload( 'theirs' );
+		add_filter( 'file_mod_allowed', '__return_false' );
+
+		$this->assertFalse( ( new BonbonJson( $this->root ) )->reset() );
+		$this->assertSame( 'theirs', file_get_contents( $this->file() ) );
 	}
 
 	public function test_remove_deletes_the_file_praline_wrote() {

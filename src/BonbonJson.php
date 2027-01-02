@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * already, and the expected file's hash is stored. While the file matches
  * that hash, it's Praline's: it's kept current when the settings change, and
  * deleted on deactivation. Once it doesn't, someone else changed it, and
- * Praline never touches it. Hashes are of the settings, not the bytes, so
+ * Praline leaves it alone until someone resets it. Hashes are of the settings, not the bytes, so
  * the same settings laid out another way still match.
  */
 class BonbonJson {
@@ -62,24 +62,40 @@ class BonbonJson {
 	 */
 	public static function settings(): array {
 		$settings = array(
-			'urlSearch'       => home_url( Router::SEARCH_PATH ),
+			/**
+			 * Filters the address BonBon sends a search of this site to.
+			 *
+			 * @param string $url The address, or '' to leave urlSearch out. By default, the one on Settings > Reading, or Praline's own.
+			 */
+			'urlSearch'       => apply_filters( 'praline_url_search', self::saved( 'praline_url_search', home_url( Router::SEARCH_PATH ) ) ),
 
 			/**
 			 * Filters the address of the WebSocket that tells BonBon a page changed.
 			 *
-			 * @param string $url The address (ws:// or wss://), or '' to leave urlUpdateSocket out.
+			 * @param string $url The address (ws:// or wss://), or '' to leave urlUpdateSocket out. By default, the one on Settings > Reading.
 			 */
-			'urlUpdateSocket' => apply_filters( 'praline_url_update_socket', '' ),
+			'urlUpdateSocket' => apply_filters( 'praline_url_update_socket', self::saved( 'praline_url_update_socket' ) ),
 
 			/**
 			 * Filters the address of the HTML site this site is the Markdown version of.
 			 *
-			 * @param string $url The address, or '' to leave urlMirrorOf out.
+			 * @param string $url The address, or '' to leave urlMirrorOf out. By default, the one on Settings > Reading.
 			 */
-			'urlMirrorOf'     => apply_filters( 'praline_url_mirror_of', '' ),
+			'urlMirrorOf'     => apply_filters( 'praline_url_mirror_of', self::saved( 'praline_url_mirror_of' ) ),
 		);
 
 		return array_filter( $settings, static fn( $url ) => is_string( $url ) && '' !== $url );
+	}
+
+	/**
+	 * An address saved on Settings > Reading.
+	 *
+	 * @param string $option   The option.
+	 * @param string $fallback The address when none is saved.
+	 */
+	private static function saved( string $option, string $fallback = '' ): string {
+		$url = (string) get_option( $option, '' );
+		return '' === $url ? $fallback : $url;
 	}
 
 	/**
@@ -139,6 +155,20 @@ class BonbonJson {
 		if ( self::hash( (string) $this->read() ) === $expected || $this->write() ) {
 			update_option( self::HASH_OPTION, $expected, false );
 		}
+	}
+
+	/**
+	 * Writes the file whoever's it is, which makes it Praline's. Only for
+	 * when someone asks for it.
+	 *
+	 * @return bool Whether it was written.
+	 */
+	public function reset(): bool {
+		if ( null === $this->path() || ! $this->write() ) {
+			return false;
+		}
+		update_option( self::HASH_OPTION, self::hash( self::contents() ), false );
+		return true;
 	}
 
 	/**
