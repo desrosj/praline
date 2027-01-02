@@ -56,7 +56,7 @@ Some hosts answer every missing `.json` file themselves, before WordPress runs, 
 
 = I have a `bonbon.json` of my own. Will Praline change it? =
 
-No. Praline only changes or deletes the file while it has the settings Praline gave it. One that was there first, or that you have edited, is left alone. Tools → Site Health then says that it doesn't match Praline's settings. To have Praline manage it, use the Reset button on Settings → Reading, which replaces everything in it.
+No. Praline only changes or deletes the file while it has the settings Praline gave it. One that was there first, or that you have edited, is left alone. Tools → Site Health then says that it doesn't match Praline's settings. To have Praline manage it, use the Reset button on Settings → Reading, which replaces everything in it. To keep your values, press Import there first, and save.
 
 = How do I serve noindexed content as Markdown anyway? =
 
