@@ -219,44 +219,6 @@ class BonbonJsonTest extends WP_UnitTestCase {
 		$this->assertFalse( ( new BonbonJson( $this->root ) )->is_managed() );
 	}
 
-	public function test_overwrite_replaces_a_file_someone_changed_and_manages_it() {
-		$this->upload( '{"urlSearch":"https://example.net/search"}' );
-		$file = new BonbonJson( $this->root );
-		$file->create();
-
-		$this->assertTrue( $file->overwrite() );
-
-		$this->assertSame( BonbonJson::contents(), file_get_contents( $this->file() ) );
-		update_option( 'home', 'http://moved.example.org' );
-		$this->assertTrue( $file->is_managed(), 'The stored hash is the new file\'s.' );
-	}
-
-	public function test_overwrite_says_when_it_could_not() {
-		$this->upload( 'theirs' );
-		add_filter( 'file_mod_allowed', '__return_false' );
-		$file = new BonbonJson( $this->root );
-
-		$this->assertFalse( $file->can_write() );
-		$this->assertFalse( $file->overwrite() );
-		$this->assertSame( 'theirs', file_get_contents( $this->file() ) );
-	}
-
-	public function test_can_write_where_there_is_a_folder_or_could_be() {
-		$file = new BonbonJson( $this->root );
-		$this->assertTrue( $file->can_write() );
-		$this->assertDirectoryDoesNotExist( $this->root . '.well-known', 'Asking makes nothing.' );
-
-		$this->upload( 'theirs' );
-		$this->assertTrue( $file->can_write() );
-	}
-
-	public function test_cannot_write_where_the_sites_root_cannot_be_told() {
-		update_option( 'siteurl', 'http://example.org/somewhere-else' );
-
-		$this->assertFalse( ( new BonbonJson() )->can_write() );
-		$this->assertFalse( ( new BonbonJson() )->overwrite() );
-	}
-
 	public function test_remove_deletes_the_file_praline_wrote() {
 		$file = new BonbonJson( $this->root );
 		$file->create();

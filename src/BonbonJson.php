@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * already, and the expected file's hash is stored. While the file matches
  * that hash, it's Praline's: it's kept current when the settings change, and
  * deleted on deactivation. Once it doesn't, someone else changed it, and
- * Praline leaves it alone unless it's told to overwrite it. Hashes are of the settings, not the bytes, so
+ * Praline never touches it. Hashes are of the settings, not the bytes, so
  * the same settings laid out another way still match.
  */
 class BonbonJson {
@@ -142,20 +142,6 @@ class BonbonJson {
 	}
 
 	/**
-	 * Writes the file whoever's it is, which makes it Praline's. Only for
-	 * when someone asks for it.
-	 *
-	 * @return bool Whether it was written.
-	 */
-	public function overwrite(): bool {
-		if ( ! $this->write() ) {
-			return false;
-		}
-		update_option( self::HASH_OPTION, self::hash( self::contents() ), false );
-		return true;
-	}
-
-	/**
 	 * Deletes the file, if it's Praline's.
 	 */
 	public function remove(): void {
@@ -187,31 +173,20 @@ class BonbonJson {
 	}
 
 	/**
-	 * Whether the file can be written, the way WordPress writes .htaccess:
-	 * directly, without asking for credentials.
-	 */
-	public function can_write(): bool {
-		$path = $this->path();
-		if ( null === $path || ! wp_is_file_mod_allowed( 'praline_bonbon_json' ) ) {
-			return false;
-		}
-		// The nearest of these that's there: the file, its folder, the root.
-		while ( ! file_exists( $path ) && $path !== $this->root ) {
-			$path = trailingslashit( dirname( $path ) );
-		}
-		return wp_is_writable( $path );
-	}
-
-	/**
-	 * Writes the file.
+	 * Writes the file, the way WordPress writes .htaccess: directly, and
+	 * only when that's possible without asking for credentials.
 	 *
 	 * @return bool Whether it was written.
 	 */
 	private function write(): bool {
 		$path = (string) $this->path();
-		return $this->can_write()
-			&& wp_mkdir_p( dirname( $path ) )
-			&& false !== file_put_contents( $path, self::contents(), LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- See can_write(): WP_Filesystem may need credentials.
+		if ( ! wp_is_file_mod_allowed( 'praline_bonbon_json' ) || ! wp_mkdir_p( dirname( $path ) ) ) {
+			return false;
+		}
+		if ( ! wp_is_writable( file_exists( $path ) ? $path : dirname( $path ) ) ) {
+			return false;
+		}
+		return false !== file_put_contents( $path, self::contents(), LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- See above: WP_Filesystem may need credentials.
 	}
 
 	/**
