@@ -29,7 +29,7 @@ Praline is a WordPress plugin that serves a site as Markdown for [BonBon](https:
 
 - It has to be a real file. Some hosts answer a missing `.json` file with a 404 before WordPress runs. `Router` answers the same address as a fallback.
 - Praline writes it on activation, or once after an update. A file that's already there is skipped.
-- A hash of the expected settings is stored. A file that doesn't match was changed by someone else: never write to it or delete it, except when an administrator presses the overwrite button in Site Health, which also says the file isn't managed.
+- A hash of the expected settings is stored. A file that doesn't match was changed by someone else: never write to it or delete it, except when an administrator confirms the overwrite button in the Praline section of Settings → Reading. Site Health says the file isn't managed and links there.
 - A file that was deleted isn't brought back.
 - Multisite gets no file, since sites can share one root folder.
 - BonBon reads only `urlSearch`, `urlUpdateSocket` and `urlMirrorOf` (`siteSettingNames` in its `code/pageRequests.js`). The last two have a field in the Praline section of Settings → Reading and a filter each; `urlSearch` has neither, on purpose. Ask before adding any other setting.
