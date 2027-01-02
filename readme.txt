@@ -21,7 +21,7 @@ Beyond the Markdown itself, Praline gives BonBon everything it reads:
 * **A table of contents** at `/.well-known/toc.opml`: the posts by year, month and day, newest first, then the pages.
 * **Arrows that run one way through the whole site**: from the oldest post to the newest, on to the front page, then through the pages.
 * **Site search**, named in `/.well-known/bonbon.json`.
-* **The latest posts as Markdown**, on a front page that shows them (`/index.md`) and on the posts page (`/blog.md`), with the posts the HTML page shows.
+* **The latest posts as Markdown**, on a front page that shows them (`/index.md`) and on the posts page (`/blog.md`), with the posts the HTML page shows. The HTML links to it, so BonBon finds it even when a cache answers with the HTML.
 * **`Content-Location`**, naming the `.md` file when Markdown is served at an address that isn't one.
 
 Only content anyone can read is served as Markdown or linked anywhere: published, not password protected, and not hidden from search engines with Yoast SEO. Category, tag, author and date archives keep answering with their HTML.

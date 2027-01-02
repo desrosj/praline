@@ -58,6 +58,20 @@ class PostsIndexTest extends WP_UnitTestCase {
 		return ( new PostsIndex() )->get_redirect_url();
 	}
 
+	/**
+	 * The Markdown addresses the page's head links to, for a browser.
+	 *
+	 * @param string $url The page's HTML address.
+	 * @return string[]
+	 */
+	private function alternate_links_on( string $url ): array {
+		$_SERVER['HTTP_ACCEPT'] = 'text/html';
+		$this->go_to( $url );
+		$head = get_echo( 'wp_head' );
+		preg_match_all( '#<link rel="alternate" type="text/markdown" href="([^"]*)" />#', $head, $matches );
+		return $matches[1];
+	}
+
 	private function make_posts_page(): int {
 		$front = self::factory()->post->create(
 			array(
@@ -127,6 +141,51 @@ class PostsIndexTest extends WP_UnitTestCase {
 	public function test_other_lists_of_posts_are_not() {
 		$this->assertNull( $this->redirect_from( get_month_link( 2026, 11 ) ) );
 		$this->assertNull( $this->redirect_from( home_url( '/?s=rhubarb' ) ) );
+	}
+
+	/*
+	 * What the HTML links to, for when a cache answers BonBon with it (issue #45).
+	 */
+
+	public function test_the_latest_posts_front_page_links_to_index_md() {
+		$this->assertSame( array( home_url( '/index.md' ) ), $this->alternate_links_on( home_url( '/' ) ) );
+	}
+
+	public function test_its_second_page_links_to_page_2_md() {
+		$this->assertSame( array( home_url( '/page/2.md' ) ), $this->alternate_links_on( home_url( '/page/2/' ) ) );
+	}
+
+	public function test_the_posts_page_links_to_its_md() {
+		$this->make_posts_page();
+
+		$this->assertSame( array( home_url( '/blog.md' ) ), $this->alternate_links_on( home_url( '/blog/' ) ) );
+		$this->assertSame( array( home_url( '/blog/page/2.md' ) ), $this->alternate_links_on( home_url( '/blog/page/2/' ) ) );
+	}
+
+	public function test_a_static_front_page_has_only_its_own_link() {
+		$this->make_posts_page();
+
+		$this->assertSame( array( home_url( '/index.md' ) ), $this->alternate_links_on( home_url( '/' ) ) );
+	}
+
+	public function test_a_password_protected_posts_page_has_no_link() {
+		wp_update_post(
+			array(
+				'ID'            => $this->make_posts_page(),
+				'post_password' => 'secret',
+			)
+		);
+
+		$this->assertSame( array(), $this->alternate_links_on( home_url( '/blog/' ) ) );
+	}
+
+	public function test_a_page_past_the_last_has_no_link() {
+		$this->assertSame( array(), $this->alternate_links_on( home_url( '/page/9/' ) ) );
+	}
+
+	public function test_other_lists_of_posts_have_no_link() {
+		$this->assertSame( array(), $this->alternate_links_on( get_month_link( 2026, 11 ) ) );
+		$this->assertSame( array(), $this->alternate_links_on( home_url( '/?s=rhubarb' ) ) );
 	}
 
 	/*

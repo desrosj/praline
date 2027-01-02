@@ -18,7 +18,7 @@ use Praline\Vendor\MarkdownAlternate\Output\MarkdownDocument;
  * Where WordPress lists the latest posts (the front page, or the posts
  * page when the front page is a static page), BonBon is sent on to
  * /index.md, or to the posts page's .md, and to /page/2.md and so on for
- * the pages after the first.
+ * the pages after the first. The HTML links to the same addresses.
  *
  * Those addresses are answered with WordPress's own main query for the
  * page, so the posts, their order, sticky posts and posts_per_page are
@@ -47,6 +47,7 @@ class PostsIndex {
 	public function register(): void {
 		add_action( 'parse_request', array( $this, 'match' ), 20 );
 		add_action( 'template_redirect', array( $this, 'handle' ), Router::SERVE_PRIORITY );
+		add_action( 'wp_head', array( $this, 'output_alternate_link' ), 5 );
 	}
 
 	/**
@@ -115,7 +116,34 @@ class PostsIndex {
 		}
 
 		$accept = isset( $_SERVER['HTTP_ACCEPT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT'] ) ) : '';
-		if ( ! str_contains( $accept, 'text/markdown' ) || ! is_home() || is_404() || null === $this->base_path() ) {
+		if ( ! str_contains( $accept, 'text/markdown' ) ) {
+			return null;
+		}
+
+		return $this->current_markdown_url();
+	}
+
+	/**
+	 * Links the HTML list of posts to its Markdown, as Markdown Alternate
+	 * does for a post.
+	 *
+	 * Some hosts' caches answer BonBon with the HTML they saved for a
+	 * browser, so WordPress never gets to send it on. BonBon follows this
+	 * link when it's given HTML, and the link is in the saved copy too.
+	 */
+	public function output_alternate_link(): void {
+		$url = $this->current_markdown_url();
+		if ( null !== $url ) {
+			printf( '<link rel="alternate" type="text/markdown" href="%s" />' . "\n", esc_url( $url ) );
+		}
+	}
+
+	/**
+	 * The Markdown address of the page of the list being shown, or null
+	 * when the request is for anything else.
+	 */
+	private function current_markdown_url(): ?string {
+		if ( ! is_home() || is_404() || null === $this->base_path() ) {
 			return null;
 		}
 
