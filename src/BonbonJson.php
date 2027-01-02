@@ -161,6 +161,16 @@ class BonbonJson {
 	}
 
 	/**
+	 * Whether there is a file, and it doesn't say what the settings are now:
+	 * someone else changed it, or Praline couldn't update it.
+	 */
+	public function differs(): bool {
+		return null !== $this->path()
+			&& file_exists( $this->path() )
+			&& self::hash( (string) $this->read() ) !== self::hash( self::contents() );
+	}
+
+	/**
 	 * What the file says, or null when there isn't one that can be read.
 	 */
 	private function read(): ?string {
