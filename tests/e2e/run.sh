@@ -120,6 +120,18 @@ results="$(curl -s "$search_url?q=rhubarb")"
 echo "$results" | grep -q "($BASE/2026/11/02/newer-rhubarb-post.md)"; check "search finds a post, linked as Markdown" $?
 echo "$results" | grep -q 'protected-rhubarb-post'; [ $? -ne 0 ]; check "search leaves out the protected post" $?
 
+echo "bonbon.json on a host that answers missing .json files itself"
+JSON_HOST='X-E2E-Json-Host: 1'
+got="$(curl -s -o /dev/null -w '%{http_code}' -H "$JSON_HOST" "$BASE/.well-known/bonbon.json")"
+[ "$got" = "404" ]; check "without a real file, it's a 404 ($got)" $?
+php activation.php activate || { echo "activation failed"; exit 1; }
+got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$JSON_HOST" "$BASE/.well-known/bonbon.json")"
+[ "$got" = "200 application/json" ]; check "activating writes one, which the server sends ($got)" $?
+[ "$(curl -s -H "$JSON_HOST" "$BASE/.well-known/bonbon.json")" = "$json" ]; check "saying what WordPress would" $?
+php activation.php deactivate || { echo "deactivation failed"; exit 1; }
+got="$(curl -s -o /dev/null -w '%{http_code}' -H "$JSON_HOST" "$BASE/.well-known/bonbon.json")"
+[ "$got" = "404" ]; check "and deactivating deletes it ($got)" $?
+
 if [ -z "$WITH_MA" ]; then
 	echo "Archives, which the outline, arrows and search don't cover"
 	for path in /author/admin/ /2026/11/ /2026/11/02/ /category/uncategorized/; do
@@ -211,7 +223,7 @@ PLUGIN_PORT=$((PORT + 1))
 php -S "localhost:$PLUGIN_PORT" -t "$(cd ../.. && pwd)" >/dev/null 2>&1 &
 PLUGIN_SERVER=$!
 for _ in $(seq 50); do curl -s -o /dev/null "http://localhost:$PLUGIN_PORT/" && break; sleep 0.1; done
-for script in tests/e2e/install.php tests/e2e/show-posts-on-front.php bin/mark-modified.php; do
+for script in tests/e2e/install.php tests/e2e/activation.php tests/e2e/show-posts-on-front.php bin/mark-modified.php; do
 	body="$(curl -s "http://localhost:$PLUGIN_PORT/$script")"
 	[ -z "$body" ]; check "$script over the web does nothing (${#body} bytes)" $?
 done

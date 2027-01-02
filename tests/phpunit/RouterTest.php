@@ -43,6 +43,14 @@ class RouterTest extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_bonbon_json_answers_with_the_filtered_settings_too() {
+		add_filter( 'praline_url_mirror_of', static fn() => 'https://example.net/' );
+
+		$response = ( new Router() )->route( '/.well-known/bonbon.json' );
+
+		$this->assertSame( 'https://example.net/', json_decode( $response->body, true )['urlMirrorOf'] );
+	}
+
 	public function test_search_answers_markdown() {
 		$post = self::factory()->post->create( array( 'post_title' => 'Rhubarb' ) );
 

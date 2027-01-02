@@ -13,7 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Answers /.well-known/toc.opml, /.well-known/bonbon.json and the search
- * bonbon.json names. Matched on the request's path in parse_request, the
+ * bonbon.json names. (bonbon.json is usually a real file, which the web
+ * server sends itself; see BonbonJson.) Matched on the request's path in parse_request, the
  * way Markdown Alternate matches .md addresses, so it works without
  * rewrite rules on servers that don't pass them through.
  *
@@ -117,10 +118,7 @@ class Router {
 	public function route( string $request_uri ): ?Response {
 		return match ( $this->route_path( $request_uri ) ) {
 			'/.well-known/toc.opml'    => new Response( 'text/x-opml', ( new TableOfContents() )->get_opml() ),
-			'/.well-known/bonbon.json' => new Response(
-				'application/json',
-				(string) wp_json_encode( array( 'urlSearch' => home_url( self::SEARCH_PATH ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES )
-			),
+			'/.well-known/bonbon.json' => new Response( 'application/json', BonbonJson::contents() ),
 			self::SEARCH_PATH          => $this->search( $request_uri ),
 			default                    => null,
 		};

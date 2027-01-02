@@ -14,6 +14,12 @@ use Praline\Vendor\MarkdownAlternate\Router\RewriteHandler;
 
 class PluginTest extends WP_UnitTestCase {
 
+	public function tear_down() {
+		// What activating writes in the test site's root.
+		( new Praline\BonbonJson() )->remove();
+		parent::tear_down();
+	}
+
 	/**
 	 * The classes of the started parts.
 	 */
@@ -82,6 +88,7 @@ class PluginTest extends WP_UnitTestCase {
 		$this->assertContains( Praline\Router::class, $classes );
 		$this->assertContains( Praline\PostsIndex::class, $classes );
 		$this->assertContains( Praline\ContentLocation::class, $classes );
+		$this->assertContains( Praline\BonbonJson::class, $classes );
 	}
 
 	public function test_site_health_says_the_bundled_copy_serves_markdown() {
@@ -100,6 +107,7 @@ class PluginTest extends WP_UnitTestCase {
 		$classes = $this->component_classes( $plugin );
 		sort( $classes );
 		$expected = array(
+			Praline\BonbonJson::class,
 			Praline\ContentLocation::class,
 			Praline\FeaturedImage::class,
 			Praline\FrontMatter::class,
@@ -186,6 +194,17 @@ class PluginTest extends WP_UnitTestCase {
 		Plugin::activate();
 
 		$this->assertArrayHasKey( '(.+?)\.md$', get_option( 'rewrite_rules' ) );
+	}
+
+	public function test_activation_writes_bonbon_json_and_deactivation_deletes_it() {
+		$file = ( new Praline\BonbonJson() )->path();
+		$this->assertFileDoesNotExist( $file );
+
+		Plugin::activate();
+		$this->assertSame( Praline\BonbonJson::contents(), file_get_contents( $file ) );
+
+		Plugin::deactivate();
+		$this->assertFileDoesNotExist( $file );
 	}
 
 	public function test_deactivation_removes_the_md_rewrite_rules() {
