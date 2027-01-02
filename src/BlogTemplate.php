@@ -68,7 +68,14 @@ final class BlogTemplate {
 
 		// The order template-loader.php tries them in.
 		$hierarchy = is_front_page() ? array( 'front-page', 'home', 'index' ) : array( 'home', 'index' );
-		$template  = resolve_block_template( $hierarchy[0], $hierarchy, '' );
+
+		// A theme's PHP template comes before any block template less specific than it, as in locate_block_template().
+		$php_template = locate_template( array_map( static fn( string $slug ) => $slug . '.php', $hierarchy ) );
+		if ( '' !== $php_template ) {
+			$hierarchy = array_slice( $hierarchy, 0, 1 + (int) array_search( basename( $php_template, '.php' ), $hierarchy, true ) );
+		}
+
+		$template = resolve_block_template( $hierarchy[0], $hierarchy, $php_template );
 		if ( ! $template instanceof \WP_Block_Template || '' === trim( (string) $template->content ) ) {
 			return null;
 		}

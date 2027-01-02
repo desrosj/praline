@@ -78,19 +78,20 @@ class PostsIndexTest extends WP_UnitTestCase {
 		return $blog;
 	}
 
-	private function use_block_template( string $content ): void {
+	private function use_block_template( string $content, string $slug = 'home', string $theme = 'block-theme' ): void {
 		register_theme_directory( DIR_TESTDATA . '/themedir1' );
+		register_theme_directory( dirname( __DIR__ ) . '/themes' );
 		search_theme_directories( true );
-		switch_theme( 'block-theme' );
+		switch_theme( $theme );
 		$template = self::factory()->post->create(
 			array(
 				'post_type'    => 'wp_template',
-				'post_name'    => 'home',
+				'post_name'    => $slug,
 				'post_status'  => 'publish',
 				'post_content' => $content,
 			)
 		);
-		wp_set_post_terms( $template, 'block-theme', 'wp_theme' );
+		wp_set_post_terms( $template, $theme, 'wp_theme' );
 	}
 
 	/*
@@ -335,6 +336,22 @@ HTML;
 		$this->assertStringContainsString( 'Outside the main part', $markdown );
 		$this->assertStringContainsString( 'Notes from the garden', $markdown );
 		$this->assertStringContainsString( 'Three rhubarb', $markdown );
+	}
+
+	/**
+	 * As WordPress does in a theme with both kinds. This one has a home.php.
+	 */
+	public function test_a_php_template_is_used_before_a_less_specific_block_template() {
+		$this->use_block_template( sprintf( self::BLOCK_TEMPLATE, '' ), 'index', 'php-templates' );
+		add_theme_support( 'block-templates' );
+
+		$markdown = $this->markdown_at( home_url( '/index.md' ) );
+		$this->assertStringNotContainsString( 'Notes from the garden', $markdown );
+		$this->assertStringContainsString( 'The whole three text', $markdown, 'Shown as the feeds show it.' );
+
+		$this->use_block_template( sprintf( self::BLOCK_TEMPLATE, '' ), 'home', 'php-templates' );
+		add_theme_support( 'block-templates' );
+		$this->assertStringContainsString( 'Notes from the garden', $this->markdown_at( home_url( '/index.md' ) ) );
 	}
 
 	/**
