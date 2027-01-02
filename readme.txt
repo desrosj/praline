@@ -22,11 +22,12 @@ Beyond the Markdown itself, Praline gives BonBon everything it reads:
 * **Arrows that run one way through the whole site**: from the oldest post to the newest, on to the front page, then through the pages.
 * **Site search**, named in `/.well-known/bonbon.json`.
 * **The latest posts as Markdown**, on a front page that shows them (`/index.md`) and on the posts page (`/blog.md`), with the posts the HTML page shows.
+* **Category and tag archives as Markdown** (`/category/news.md`, `/tag/rhubarb.md`): the name, the description and the posts, with arrows to older and newer pages.
 * **`Content-Location`**, naming the `.md` file when Markdown is served at an address that isn't one.
 
-Only content anyone can read is served as Markdown or linked anywhere: published, not password protected, and not hidden from search engines with Yoast SEO. Category, tag, author and date archives keep answering with their HTML.
+Only content anyone can read is served as Markdown or linked anywhere: published, not password protected, and not hidden from search engines with Yoast SEO. Author and date archives keep answering with their HTML.
 
-Praline needs no other plugin. It includes the parts of [Markdown Alternate](https://github.com/ProgressPlanner/markdown-alternate) that turn posts into Markdown, and Markdown Alternate's `markdown_alternate_*` filters all still work.
+Praline needs no other plugin. It includes the parts of [Markdown Alternate](https://github.com/ProgressPlanner/markdown-alternate) that turn posts into Markdown, and Markdown Alternate's `markdown_alternate_*` filters for posts all still work.
 
 Praline sends nothing to any outside service.
 
@@ -59,6 +60,10 @@ Some hosts answer every `.json` request themselves, before WordPress runs. Uploa
 Praline skips anything hidden from search engines. To turn that off:
 
 `add_filter( 'markdown_alternate_skip_noindexed', '__return_false', 20 );`
+
+And for the archives of categories and tags:
+
+`add_filter( 'markdown_alternate_skip_noindexed_terms', '__return_false', 20 );`
 
 = My pages show different content to different visitors. =
 
