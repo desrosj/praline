@@ -67,6 +67,7 @@ class Plugin {
 			new FrontMatter(),
 			new FeaturedImage(),
 			new Router(),
+			new BonbonJson(),
 			new PostsIndex(),
 			new ContentLocation(),
 		);
@@ -154,19 +155,23 @@ class Plugin {
 	}
 
 	/**
-	 * On activation: adds the .md rewrite rules and saves them.
+	 * On activation: adds the .md rewrite rules and saves them, and writes
+	 * bonbon.json.
 	 */
 	public static function activate(): void {
 		( new MarkdownRouter() )->add_rewrite_rules();
 		flush_rewrite_rules();
+		( new BonbonJson() )->create();
 	}
 
 	/**
 	 * On deactivation: forgets the saved rewrite rules, so WordPress builds
 	 * them again on the next request, without the .md ones. Flushing here
-	 * would save them again, since init has already added them.
+	 * would save them again, since init has already added them. Deletes
+	 * bonbon.json too, since the search it names stops working.
 	 */
 	public static function deactivate(): void {
 		delete_option( 'rewrite_rules' );
+		( new BonbonJson() )->remove();
 	}
 }

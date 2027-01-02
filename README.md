@@ -36,8 +36,15 @@ oldest post ⇄ … ⇄ newest post ⇄ front page ⇄ next page ⇄ … ⇄ las
 
 So ◀ on a post is the older one, ▶ on the newest post goes to the front page, and ◀ on the front page goes back to the newest post.
 
-**`/.well-known/bonbon.json`** names `urlSearch`, at **`/.well-known/bonbon-search?q=word`**, which answers a Markdown page of results.
-- Some hosts answer every `.json` request themselves, before WordPress runs. If `bonbon.json` is a 404, upload a static `/.well-known/bonbon.json` containing `{"urlSearch": "https://example.com/.well-known/bonbon-search"}`, with your own domain.
+**`/.well-known/bonbon.json`** names `urlSearch`, at **`/.well-known/bonbon-search?q=word`**, which answers a Markdown page of results. In BonBon, type a word in the address bar to search the site.
+- It's a real file in the site's root folder, because some hosts answer every missing `.json` file with a 404 themselves, before WordPress runs. Praline writes it on activation, keeps it current, and deletes it on deactivation. Where it can't write the file, WordPress answers the address.
+- A file that was there already, or that someone has changed, is left alone. Praline stores a hash of the settings it expects (`praline_bonbon_json_hash`) to tell. Give the file the settings Praline expects and Praline manages it again.
+- On multisite, where sites can share one root folder, no file is written.
+- `praline_url_update_socket` and `praline_url_mirror_of` filter BonBon's other two settings, `urlUpdateSocket` and `urlMirrorOf`. Each is left out unless a filter answers with an address. The file is updated on the next visit to wp-admin.
+
+```php
+add_filter( 'praline_url_mirror_of', fn() => 'https://example.com/' );
+```
 
 **`Content-Location`** names the `.md` file when Markdown is served at an address that isn't one (`?format=markdown`).
 
@@ -49,8 +56,8 @@ A post's cached Markdown is rebuilt when that post is edited. Every post's cache
 
 ## Not included
 
-- `urlUpdateSocket`: it needs a long-running WebSocket server, which PHP on shared hosting can't keep.
-- `urlMirrorOf`: same-domain content negotiation makes it unnecessary.
+- A server for `urlUpdateSocket`: it needs a long-running WebSocket server, which PHP on shared hosting can't keep. If you run one, name it with the filter above.
+- A value for `urlMirrorOf`: same-domain content negotiation makes it unnecessary for most sites. Name one with the filter above.
 
 ## Credits and license
 

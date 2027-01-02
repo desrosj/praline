@@ -5,6 +5,7 @@
  * @package Praline
  */
 
+use Praline\BonbonJson;
 use Praline\SiteVersion;
 use Praline\TableOfContents;
 
@@ -34,6 +35,14 @@ class UninstallTest extends WP_UnitTestCase {
 		$this->uninstall();
 
 		$this->assertFalse( get_transient( TableOfContents::CACHE_KEY ) );
+	}
+
+	public function test_removes_the_hash_of_bonbon_json() {
+		update_option( BonbonJson::HASH_OPTION, 'abc' );
+
+		$this->uninstall();
+
+		$this->assertFalse( get_option( BonbonJson::HASH_OPTION ) );
 	}
 
 	public function test_removes_every_posts_cached_markdown() {

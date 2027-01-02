@@ -2,6 +2,11 @@
 
 All notable changes to Praline are listed here, newest first.
 
+## Unreleased
+
+- **A real `bonbon.json`.** Some hosts answer every missing `.json` file with a 404 themselves, so BonBon never learned where the site's search is. Praline now writes `/.well-known/bonbon.json` in the site's root folder when it's activated, keeps it current, and deletes it when it's deactivated. A file that was there already, or that someone has changed, is left alone. ([#40](https://github.com/desrosj/praline/issues/40))
+- **Filters for BonBon's other settings.** `praline_url_update_socket` and `praline_url_mirror_of` add `urlUpdateSocket` and `urlMirrorOf` to `bonbon.json`. ([#40](https://github.com/desrosj/praline/issues/40))
+
 ## 1.1.1
 
 - **The featured image under the title.** BonBon 0.6.59 no longer draws a picture named in the front matter, so the featured image now comes in the Markdown, between the title and the text, with its alt text. It's left out when the text already starts with the same image, at any size. The `image` field stays in the front matter. Markdown cached by 1.1.0 is rebuilt, so every post gets its image. ([#34](https://github.com/desrosj/praline/pull/34))

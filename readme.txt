@@ -52,7 +52,11 @@ With an older Markdown Alternate, Praline stops and asks administrators to updat
 
 = `/.well-known/bonbon.json` answers 404. =
 
-Some hosts answer every `.json` request themselves, before WordPress runs. Upload a static `/.well-known/bonbon.json` to your site's root folder containing `{"urlSearch": "https://example.com/.well-known/bonbon-search"}`, with your own domain.
+Some hosts answer every missing `.json` file themselves, before WordPress runs, so Praline writes a real one in your site's root folder when it's activated. If it couldn't, or on multisite, upload a `/.well-known/bonbon.json` yourself containing `{"urlSearch": "https://example.com/.well-known/bonbon-search"}`, with your own domain.
+
+= I have a `bonbon.json` of my own. Will Praline change it? =
+
+No. Praline only changes or deletes the file while it has the settings Praline gave it. One that was there first, or that you have edited, is left alone.
 
 = How do I serve noindexed content as Markdown anyway? =
 
@@ -68,11 +72,11 @@ Only visitors who aren't logged in and have no session cookie share the cached M
 
 = Does it work with plugins that require logging in? =
 
-Yes, when they check on `template_redirect` at the default priority (10) or earlier, or on `parse_request`, as most do. Praline answers Markdown at priority 15, and the table of contents, `bonbon.json` and search at 14, after them, so a visitor they send to log in is sent to log in there too. A plugin that checks only inside the theme's templates doesn't apply to these, which aren't rendered through a template.
+Yes, when they check on `template_redirect` at the default priority (10) or earlier, or on `parse_request`, as most do. Praline answers Markdown at priority 15, and the table of contents and search at 14, after them, so a visitor they send to log in is sent to log in there too. `bonbon.json` is a real file, so anyone can read it; it says only where the search is. A plugin that checks only inside the theme's templates doesn't apply to these, which aren't rendered through a template.
 
 = What happens when I delete the plugin? =
 
-It removes what it stored: its site version, the cached table of contents and each post's cached Markdown. Deactivating it removes its `.md` rewrite rules.
+It removes what it stored: its site version, the hash of its `bonbon.json`, the cached table of contents and each post's cached Markdown. Deactivating it removes its `.md` rewrite rules, and its `bonbon.json` unless you have changed it.
 
 == Changelog ==
 

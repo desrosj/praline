@@ -21,6 +21,13 @@ if ( '/' !== $e2e_path && is_file( $_SERVER['DOCUMENT_ROOT'] . $e2e_path ) && ! 
 	return false;
 }
 
+// A stand-in for hosts that answer a missing .json file themselves, before
+// WordPress runs. Only for requests that ask for it.
+if ( isset( $_SERVER['HTTP_X_E2E_JSON_HOST'] ) && str_ends_with( $e2e_path, '.json' ) ) {
+	http_response_code( 404 );
+	exit;
+}
+
 $e2e_index                  = getenv( 'E2E_SUBDIRECTORY' ) . '/index.php';
 $_SERVER['SCRIPT_NAME']     = $e2e_index;
 $_SERVER['SCRIPT_FILENAME'] = $_SERVER['DOCUMENT_ROOT'] . $e2e_index;
