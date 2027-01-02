@@ -62,6 +62,7 @@ class Plugin {
 		}
 
 		$this->components = array(
+			new Upgrade(),
 			new SiteVersion(),
 			new NoindexPolicy(),
 			new FrontMatter(),
@@ -162,6 +163,7 @@ class Plugin {
 		( new MarkdownRouter() )->add_rewrite_rules();
 		flush_rewrite_rules();
 		( new BonbonJson() )->create();
+		Upgrade::mark_done();
 	}
 
 	/**

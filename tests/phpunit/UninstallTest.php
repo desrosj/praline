@@ -8,6 +8,7 @@
 use Praline\BonbonJson;
 use Praline\SiteVersion;
 use Praline\TableOfContents;
+use Praline\Upgrade;
 
 class UninstallTest extends WP_UnitTestCase {
 
@@ -43,6 +44,14 @@ class UninstallTest extends WP_UnitTestCase {
 		$this->uninstall();
 
 		$this->assertFalse( get_option( BonbonJson::HASH_OPTION ) );
+	}
+
+	public function test_removes_the_upgrade_version() {
+		update_option( Upgrade::OPTION, Upgrade::VERSION );
+
+		$this->uninstall();
+
+		$this->assertFalse( get_option( Upgrade::OPTION ) );
 	}
 
 	public function test_removes_every_posts_cached_markdown() {

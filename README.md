@@ -37,7 +37,7 @@ oldest post ⇄ … ⇄ newest post ⇄ front page ⇄ next page ⇄ … ⇄ las
 So ◀ on a post is the older one, ▶ on the newest post goes to the front page, and ◀ on the front page goes back to the newest post.
 
 **`/.well-known/bonbon.json`** names `urlSearch`, at **`/.well-known/bonbon-search?q=word`**, which answers a Markdown page of results. In BonBon, type a word in the address bar to search the site.
-- It's a real file in the site's root folder, because some hosts answer every missing `.json` file with a 404 themselves, before WordPress runs. Praline writes it on activation, keeps it current, and deletes it on deactivation. Where it can't write the file, WordPress answers the address.
+- It's a real file in the site's root folder, because some hosts answer every missing `.json` file with a 404 themselves, before WordPress runs. Praline writes it on activation, or on the first visit to wp-admin after an update from a version that didn't, keeps it current, and deletes it on deactivation. Where it can't write the file, WordPress answers the address.
 - A file that was there already, or that someone has changed, is left alone. Praline stores a hash of the settings it expects (`praline_bonbon_json_hash`) to tell. Give the file the settings Praline expects and Praline manages it again.
 - On multisite, where sites can share one root folder, no file is written.
 - `praline_url_update_socket` and `praline_url_mirror_of` filter BonBon's other two settings, `urlUpdateSocket` and `urlMirrorOf`. Each is left out unless a filter answers with an address. The file is updated on the next visit to wp-admin.
