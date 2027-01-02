@@ -32,6 +32,7 @@ if ( ! defined( 'WP_TESTS_PHPUNIT_POLYFILLS_PATH' ) && is_dir( dirname( __DIR__ 
 
 require_once $_tests_dir . '/includes/functions.php';
 require_once __DIR__ . '/helpers/SimulatesPageLinksTo.php';
+require_once __DIR__ . '/helpers/SimulatesYoast.php';
 
 tests_add_filter(
 	'muplugins_loaded',

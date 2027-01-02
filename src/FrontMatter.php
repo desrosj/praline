@@ -40,7 +40,7 @@ class FrontMatter {
 		// Last, so it sees every field, whoever added it.
 		add_filter( 'markdown_alternate_frontmatter_content_lines', array( $this, 'keep_on_one_line' ), PHP_INT_MAX );
 		add_filter( 'markdown_alternate_cache_version', array( $this, 'cache_version' ), 10, 2 );
-		// Markdown Alternate links terms to /category/x.md, which 404s.
+		// A post doesn't link to its categories and tags yet.
 		add_filter( 'markdown_alternate_frontmatter_taxonomies', '__return_empty_array' );
 	}
 

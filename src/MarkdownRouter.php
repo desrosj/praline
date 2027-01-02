@@ -21,10 +21,11 @@ use WP_Post;
  * any singular address: a password-protected post to a .md that answers
  * 403, and an attachment or another post type without Markdown to one
  * that 404s. Here only a post or page with Markdown for anyone to read is
- * sent on, to its .md on this site; everything else answers with its HTML.
+ * sent on, to its .md on this site, and a category or tag archive to the
+ * .md that TermArchives answers; everything else answers with its HTML.
  *
- * Upstream also serves category and tag archives as Markdown. They're left
- * out here: the outline, the arrows and search cover posts and pages only.
+ * Upstream also serves category and tag archives as Markdown, but only the
+ * first 100 posts of each. That's turned off here, for TermArchives.
  *
  * And upstream builds a .md address's post URL, and its trailing-slash
  * redirect, by adding the whole request path to home_url(). On a site whose
@@ -35,7 +36,7 @@ use WP_Post;
 class MarkdownRouter extends RewriteHandler {
 
 	/**
-	 * Registers upstream's hooks, with no taxonomy archives served.
+	 * Registers upstream's hooks, with its taxonomy archives turned off.
 	 */
 	public function register(): void {
 		parent::register();
@@ -130,6 +131,10 @@ class MarkdownRouter extends RewriteHandler {
 		$accept = isset( $_SERVER['HTTP_ACCEPT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_ACCEPT'] ) ) : '';
 		if ( ! str_contains( $accept, 'text/markdown' ) ) {
 			return null;
+		}
+
+		if ( is_category() || is_tag() ) {
+			return ( new TermArchives() )->current_markdown_url();
 		}
 
 		if ( ! is_singular() ) {

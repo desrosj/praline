@@ -1,7 +1,8 @@
 <?php
 /**
  * Which HTML addresses BonBon's Accept: text/markdown is sent on from:
- * posts and pages that have Markdown for anyone to read, and nothing else.
+ * posts and pages that have Markdown for anyone to read, and category and
+ * tag archives (TermArchivesTest has those), and nothing else.
  *
  * @package Praline
  */
@@ -49,14 +50,12 @@ class MarkdownRouterTest extends WP_UnitTestCase {
 		$this->assertSame( home_url( '/index.md' ), $this->redirect_from( home_url( '/' ) ) );
 	}
 
-	public function test_author_date_and_category_archives_are_not() {
-		$author   = self::factory()->user->create();
-		$category = self::factory()->category->create();
+	public function test_author_and_date_archives_are_not() {
+		$author = self::factory()->user->create();
 		self::factory()->post->create(
 			array(
-				'post_author'   => $author,
-				'post_category' => array( $category ),
-				'post_date'     => '2026-11-02 10:00:00',
+				'post_author' => $author,
+				'post_date'   => '2026-11-02 10:00:00',
 			)
 		);
 
@@ -66,8 +65,6 @@ class MarkdownRouterTest extends WP_UnitTestCase {
 		$this->assertTrue( is_month() );
 		$this->assertNull( $this->redirect_from( get_day_link( 2026, 11, 2 ) ) );
 		$this->assertTrue( is_day() );
-		$this->assertNull( $this->redirect_from( get_category_link( $category ) ) );
-		$this->assertTrue( is_category() );
 	}
 
 	public function test_a_password_protected_post_is_not() {
@@ -113,18 +110,10 @@ class MarkdownRouterTest extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_no_taxonomy_archives_are_served() {
+	public function test_upstreams_own_taxonomy_archives_stay_off() {
 		( new MarkdownRouter() )->register();
 
 		$this->assertSame( array(), Praline\Vendor\MarkdownAlternate\TaxonomySupport::get_supported_taxonomies() );
-	}
-
-	public function test_bonbon_gets_a_category_archives_html() {
-		( new MarkdownRouter() )->register();
-		$category = self::factory()->category->create( array( 'slug' => 'baseball' ) );
-		self::factory()->post->create( array( 'post_category' => array( $category ) ) );
-
-		$this->assertNull( $this->redirect_from( get_category_link( $category ) ) );
 	}
 
 	/**

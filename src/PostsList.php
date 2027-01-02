@@ -29,10 +29,12 @@ class PostsList {
 	 *
 	 * @param \Closure $html_url     Gives the HTML address of a page of the list, by its number, from 1.
 	 * @param \Closure $markdown_url Gives its Markdown address.
+	 * @param bool     $only_public  Whether to leave out the posts not everyone can read, rather than link them to their HTML.
 	 */
 	public function __construct(
 		private readonly \Closure $html_url,
-		private readonly \Closure $markdown_url
+		private readonly \Closure $markdown_url,
+		private readonly bool $only_public = false
 	) {
 	}
 
@@ -120,7 +122,10 @@ class PostsList {
 		$wp_query->rewind_posts();
 		while ( $wp_query->have_posts() ) {
 			$wp_query->the_post();
-			$post     = get_post();
+			$post = get_post();
+			if ( $this->only_public && ! Servable::is_public( $post ) ) {
+				continue;
+			}
 			$servable = Servable::is_servable( $post );
 			$url      = $servable ? Servable::markdown_url( $post ) : Servable::local_permalink( $post );
 			$entry    = '## [' . Search::link_text( get_the_title( $post ) ) . '](' . $url . ")\n\n" . self::published_on( $post );
@@ -144,7 +149,10 @@ class PostsList {
 			remove_filter( 'excerpt_length', $length, PHP_INT_MAX );
 		}
 
-		return $entries ? implode( "\n\n", $entries ) : __( 'Nothing has been posted yet.', 'praline' );
+		if ( $entries ) {
+			return implode( "\n\n", $entries );
+		}
+		return $wp_query->post_count ? __( 'The posts on this page can\'t be shown here.', 'praline' ) : __( 'Nothing has been posted yet.', 'praline' );
 	}
 
 	/**

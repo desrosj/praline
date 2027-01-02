@@ -17,6 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * no .md address, no Accept redirect, and no line in the outline or search.
  * A site that wants them back adds
  * add_filter( 'markdown_alternate_skip_noindexed', '__return_false', 20 ).
+ * TermArchives does the same for categories and tags, with its own filter,
+ * only when it's the one serving them.
  */
 class NoindexPolicy {
 
