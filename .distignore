@@ -29,6 +29,10 @@
 /tests
 /vendor
 
+# Instructions for coding agents
+/AGENTS.md
+/CLAUDE.md
+
 # GitHub's readme; WordPress reads readme.txt
 /README.md
 
