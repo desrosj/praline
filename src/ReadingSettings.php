@@ -245,7 +245,7 @@ class ReadingSettings {
 				'message' => null === $file->path()
 					? __( 'Praline can’t write this file on a multisite network, or when it can’t tell where your site’s root folder is.', 'praline' )
 					/* translators: %s: the file's path. */
-					: sprintf( __( 'Praline couldn’t write %s.', 'praline' ), $file->path() ),
+					: sprintf( __( 'Praline couldn’t write %s. Tools → Site Health says what to do.', 'praline' ), $file->path() ),
 			)
 		);
 	}

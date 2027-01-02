@@ -52,7 +52,7 @@ With an older Markdown Alternate, Praline stops and asks administrators to updat
 
 = `/.well-known/bonbon.json` answers 404. =
 
-Some hosts answer every missing `.json` file themselves, before WordPress runs, so Praline writes a real one in your site's root folder when it's activated, or the first time you visit your dashboard after updating. If it couldn't, or on multisite, upload a `/.well-known/bonbon.json` yourself containing `{"urlSearch": "https://example.com/.well-known/bonbon-search"}`, with your own domain.
+Some hosts answer every missing `.json` file themselves, before WordPress runs, so Praline writes a real one in your site's root folder when it's activated, or the first time you visit your dashboard after updating. If it couldn't, Tools → Site Health says why and what to do. On multisite, upload a `/.well-known/bonbon.json` yourself containing `{"urlSearch": "https://example.com/.well-known/bonbon-search"}`, with your own domain.
 
 = I have a `bonbon.json` of my own. Will Praline change it? =
 

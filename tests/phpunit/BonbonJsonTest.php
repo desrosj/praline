@@ -18,6 +18,13 @@ class BonbonJsonTest extends WP_UnitTestCase {
 	 */
 	private string $root;
 
+	/**
+	 * What make_read_only() took the permission to write from.
+	 *
+	 * @var string[]
+	 */
+	private array $read_only = array();
+
 	public function set_up() {
 		parent::set_up();
 		$this->root = trailingslashit( get_temp_dir() ) . uniqid( 'praline-root-' ) . '/';
@@ -25,6 +32,9 @@ class BonbonJsonTest extends WP_UnitTestCase {
 	}
 
 	public function tear_down() {
+		foreach ( $this->read_only as $path ) {
+			chmod( $path, 0755 );
+		}
 		$well_known = $this->root . '.well-known';
 		if ( is_dir( $well_known ) ) {
 			array_map( 'unlink', glob( $well_known . '/*' ) );
@@ -260,6 +270,66 @@ class BonbonJsonTest extends WP_UnitTestCase {
 
 		$this->assertFalse( ( new BonbonJson( $this->root ) )->reset() );
 		$this->assertSame( 'theirs', file_get_contents( $this->file() ) );
+	}
+
+	public function test_the_folder_is_writable_when_praline_can_make_it() {
+		$file = new BonbonJson( $this->root );
+		$this->assertNull( $file->unwritable_folder(), 'No folder yet.' );
+		$this->assertDirectoryDoesNotExist( dirname( $this->file() ), 'Asking makes nothing.' );
+
+		$file->create();
+		$this->assertNull( $file->unwritable_folder(), 'The folder.' );
+	}
+
+	public function test_a_read_only_file_is_not_replaced() {
+		$this->upload( 'theirs' );
+		$this->make_read_only( $this->file() );
+		$file = new BonbonJson( $this->root );
+
+		$this->assertFalse( $file->reset() );
+		$this->assertSame( 'theirs', file_get_contents( $this->file() ) );
+		$this->assertNull( $file->unwritable_folder(), 'The folder is another matter.' );
+	}
+
+	public function test_a_writable_file_in_a_read_only_folder_is_still_updated() {
+		$this->upload( 'theirs' );
+		$this->make_read_only( dirname( $this->file() ) );
+		$file = new BonbonJson( $this->root );
+
+		$this->assertSame( dirname( $this->file() ), $file->unwritable_folder() );
+		$this->assertTrue( $file->reset() );
+		$this->assertSame( BonbonJson::contents(), file_get_contents( $this->file() ) );
+	}
+
+	public function test_no_file_is_written_in_a_read_only_folder() {
+		mkdir( dirname( $this->file() ) );
+		$this->make_read_only( dirname( $this->file() ) );
+
+		$this->assertFalse( ( new BonbonJson( $this->root ) )->reset() );
+	}
+
+	public function test_the_sites_folder_is_named_when_well_known_cannot_be_made() {
+		$this->make_read_only( $this->root );
+
+		$this->assertSame( untrailingslashit( $this->root ), ( new BonbonJson( $this->root ) )->unwritable_folder() );
+	}
+
+	public function test_a_file_in_the_folders_place_is_named() {
+		file_put_contents( dirname( $this->file() ), '' );
+
+		$this->assertSame( dirname( $this->file() ), ( new BonbonJson( $this->root ) )->unwritable_folder() );
+	}
+
+	/**
+	 * Takes away the permission to write, until the test is over.
+	 */
+	private function make_read_only( string $path ): void {
+		$this->read_only[] = $path;
+		chmod( $path, is_dir( $path ) ? 0555 : 0444 );
+		clearstatcache();
+		if ( is_writable( $path ) ) {
+			$this->markTestSkipped( 'Permissions don\'t stop this user (root).' );
+		}
 	}
 
 	public function test_remove_deletes_the_file_praline_wrote() {
