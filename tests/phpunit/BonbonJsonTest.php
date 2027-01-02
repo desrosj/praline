@@ -213,6 +213,28 @@ class BonbonJsonTest extends WP_UnitTestCase {
 		$this->assertTrue( $file->is_managed(), 'sync() remembers the file as its own.' );
 	}
 
+	public function test_differs_when_the_file_does_not_have_the_settings() {
+		$file = new BonbonJson( $this->root );
+		$this->assertFalse( $file->differs(), 'There is no file.' );
+
+		$file->create();
+		$this->assertFalse( $file->differs(), 'Just written.' );
+
+		$this->upload( '{}' );
+		$this->assertTrue( $file->differs(), 'Changed by someone else.' );
+	}
+
+	public function test_differs_when_praline_could_not_update_its_own_file() {
+		$file = new BonbonJson( $this->root );
+		$file->create();
+		add_filter( 'file_mod_allowed', '__return_false' );
+		update_option( 'home', 'http://moved.example.org' );
+
+		$file->sync();
+
+		$this->assertTrue( $file->differs() );
+	}
+
 	public function test_an_empty_file_is_not_managed() {
 		$this->upload( '' );
 

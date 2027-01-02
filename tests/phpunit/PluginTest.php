@@ -90,6 +90,7 @@ class PluginTest extends WP_UnitTestCase {
 		$this->assertContains( Praline\ContentLocation::class, $classes );
 		$this->assertContains( Praline\BonbonJson::class, $classes );
 		$this->assertContains( Praline\Upgrade::class, $classes );
+		$this->assertContains( Praline\SiteHealth::class, $classes );
 	}
 
 	public function test_site_health_says_the_bundled_copy_serves_markdown() {
@@ -115,6 +116,7 @@ class PluginTest extends WP_UnitTestCase {
 			Praline\NoindexPolicy::class,
 			Praline\PostsIndex::class,
 			Praline\Router::class,
+			Praline\SiteHealth::class,
 			Praline\SiteVersion::class,
 			Praline\Upgrade::class,
 		);
