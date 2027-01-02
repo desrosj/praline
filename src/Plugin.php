@@ -69,6 +69,7 @@ class Plugin {
 			new FeaturedImage(),
 			new Router(),
 			new BonbonJson(),
+			new SiteHealth(),
 			new PostsIndex(),
 			new ContentLocation(),
 		);
