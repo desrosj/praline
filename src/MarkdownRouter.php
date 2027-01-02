@@ -162,6 +162,11 @@ class MarkdownRouter extends RewriteHandler {
 				define( 'DONOTCACHEPAGE', true );
 			}
 			do_action( 'litespeed_control_set_nocache', 'Content negotiation redirect' );
+
+			// Batcache, WordPress.com's page cache, reads none of the above.
+			if ( function_exists( 'batcache_cancel' ) ) {
+				batcache_cancel();
+			}
 		}
 
 		header( 'Vary: Accept' );

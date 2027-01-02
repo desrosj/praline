@@ -42,7 +42,7 @@ Praline works with or without the standalone Markdown Alternate plugin. See the 
 
 = Does it change my site for anyone else? =
 
-No. Only a request that asks for `text/markdown` is sent on to Markdown. The redirect is marked so page caches don't store it.
+No. Only a request that asks for `text/markdown` is sent on to Markdown. The redirect is marked so page caches don't store it, and on hosts that use Batcache, such as WordPress.com, Praline tells Batcache not to. If a browser is ever sent to a `.md` address, a cache has saved the redirect anyway: clear the site's cache, and ask your host whether its cache respects `Cache-Control: private`.
 
 = Can I keep the Markdown Alternate plugin active? =
 
