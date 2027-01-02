@@ -17,8 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * fall behind the site without anyone noticing. This says so, and links to
  * the Praline section on Settings > Reading, which can reset it.
  *
- * It can also fall behind because Praline isn't able to write it. Another
- * check says why, and what to do.
+ * It can also fall behind because Praline isn't able to write it. Two more
+ * checks, for the file and for its folder, say why and what to do.
  */
 class SiteHealth {
 
@@ -36,16 +36,27 @@ class SiteHealth {
 	 * @return mixed
 	 */
 	public function add_tests( mixed $tests ): mixed {
-		if ( is_array( $tests ) && null !== ( new BonbonJson() )->path() ) {
+		$file = new BonbonJson();
+		if ( is_array( $tests ) && null !== $file->path() ) {
 			$tests['direct']['praline_bonbon_json'] = array(
 				'label' => __( 'bonbon.json', 'praline' ),
 				'test'  => array( $this, 'check_bonbon_json' ),
 			);
 
-			$tests['direct']['praline_bonbon_json_writable'] = array(
-				'label' => __( 'bonbon.json is writable', 'praline' ),
-				'test'  => array( $this, 'check_writable' ),
-			);
+			// Without permission to change files, whether they're writable doesn't matter.
+			$is_allowed = BonbonJson::is_allowed();
+			if ( ! $is_allowed || file_exists( (string) $file->path() ) ) {
+				$tests['direct']['praline_bonbon_json_file'] = array(
+					'label' => __( 'bonbon.json is writable', 'praline' ),
+					'test'  => array( $this, 'check_file_writable' ),
+				);
+			}
+			if ( $is_allowed ) {
+				$tests['direct']['praline_bonbon_json_folder'] = array(
+					'label' => __( 'The bonbon.json file’s folder is writable', 'praline' ),
+					'test'  => array( $this, 'check_folder_writable' ),
+				);
+			}
 		}
 		return $tests;
 	}
@@ -84,15 +95,14 @@ class SiteHealth {
 	}
 
 	/**
-	 * Whether Praline can write the file, and what to do when it can't.
+	 * Whether Praline can write to the file, and what to do when it can't.
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function check_writable(): array {
+	public function check_file_writable(): array {
 		$file   = new BonbonJson();
-		$path   = $file->unwritable();
 		$result = array(
-			'label'       => __( 'Praline can’t write your bonbon.json file', 'praline' ),
+			'label'       => __( 'Praline can’t write to your bonbon.json file', 'praline' ),
 			'status'      => 'recommended',
 			'badge'       => array(
 				'label' => __( 'Praline', 'praline' ),
@@ -100,7 +110,7 @@ class SiteHealth {
 			),
 			'description' => $this->paragraph( __( 'Praline keeps this file up to date when your site’s address or settings change, so it needs to be able to write to it.', 'praline' ) ),
 			'actions'     => '',
-			'test'        => 'praline_bonbon_json_writable',
+			'test'        => 'praline_bonbon_json_file',
 		);
 
 		if ( ! BonbonJson::is_allowed() ) {
@@ -110,19 +120,55 @@ class SiteHealth {
 				'<code>DISALLOW_FILE_MODS</code>',
 				'<code>wp-config.php</code>'
 			) . '</p>';
-		} elseif ( null === $path ) {
+		} elseif ( $file->is_writable() ) {
 			$result['status'] = 'good';
-			$result['label']  = __( 'Praline can write your bonbon.json file', 'praline' );
-		} elseif ( $path === $file->path() ) {
-			$result['description'] .= $this->permissions( __( 'Your web server isn’t allowed to write to this file:', 'praline' ), $path, '644' );
+			$result['label']  = __( 'Praline can write to your bonbon.json file', 'praline' );
+		} else {
+			$result['description'] .= $this->permissions( __( 'Your web server isn’t allowed to write to this file:', 'praline' ), (string) $file->path(), '644' );
 
 			// Without the folder, Praline couldn't write a new one.
-			if ( wp_is_writable( dirname( $path ) ) ) {
+			if ( null === $file->unwritable_folder() ) {
 				$result['description'] .= $this->paragraph( __( 'Or delete the file, then press Reset in Praline’s settings to write a new one. If it has settings of your own, import them there first.', 'praline' ) );
 				$result['description'] .= $this->settings_link( __( 'Go to Praline’s settings', 'praline' ) );
 			}
-		} else {
-			$result['description'] .= $this->permissions( __( 'Your web server isn’t allowed to add files to this folder:', 'praline' ), $path, '755' );
+		}
+		return $result;
+	}
+
+	/**
+	 * Whether Praline can make and delete the file, and what to do when it
+	 * can't.
+	 *
+	 * Hosts have no permissions of their own for .well-known. It's usually
+	 * read-only because something else made it, such as a certificate tool
+	 * running as root, or because the host keeps all of the site's code
+	 * read-only, where permissions can't be changed.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function check_folder_writable(): array {
+		$file   = new BonbonJson();
+		$folder = $file->unwritable_folder();
+		$result = array(
+			'label'       => __( 'Praline can add a bonbon.json file to its folder', 'praline' ),
+			'status'      => 'good',
+			'badge'       => array(
+				'label' => __( 'Praline', 'praline' ),
+				'color' => 'blue',
+			),
+			'description' => $this->paragraph( __( 'Praline adds the file when it’s missing and you reset it, and deletes it when you deactivate Praline, so it needs to be able to change the folder it’s in.', 'praline' ) ),
+			'actions'     => '',
+			'test'        => 'praline_bonbon_json_folder',
+		);
+
+		if ( null !== $folder ) {
+			$result['status']       = 'recommended';
+			$result['label']        = __( 'Praline can’t change the folder for your bonbon.json file', 'praline' );
+			$result['description'] .= $this->permissions( __( 'Your web server isn’t allowed to add or delete files in this folder:', 'praline' ), $folder, '755' );
+			$result['description'] .= $this->paragraph( __( 'Some hosts keep it read-only on purpose. If yours does, ask them how to add the file.', 'praline' ) );
+			if ( file_exists( (string) $file->path() ) && $file->is_writable() ) {
+				$result['description'] .= $this->paragraph( __( 'Until then, Praline can still update the file that’s there.', 'praline' ) );
+			}
 		}
 		return $result;
 	}
@@ -137,7 +183,7 @@ class SiteHealth {
 	private function permissions( string $problem, string $path, string $mode ): string {
 		return '<p>' . esc_html( $problem ) . ' <code>' . esc_html( $path ) . '</code></p><p>' . sprintf(
 			/* translators: %s: file permissions, such as 644. */
-			esc_html__( 'Use your host’s file manager or SFTP to change its permissions to %s. If it has those already, it belongs to a different user than your web server runs as, and your host can change that for you.', 'praline' ),
+			esc_html__( 'Use your host’s file manager or SFTP to give it the permissions your host normally uses, usually %s. If it has those already, it probably belongs to a different user than your web server runs as, and your host can change that for you.', 'praline' ),
 			'<code>' . esc_html( $mode ) . '</code>'
 		) . '</p>';
 	}

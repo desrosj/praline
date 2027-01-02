@@ -272,41 +272,52 @@ class BonbonJsonTest extends WP_UnitTestCase {
 		$this->assertSame( 'theirs', file_get_contents( $this->file() ) );
 	}
 
-	public function test_nothing_is_unwritable_when_the_file_can_be_written() {
+	public function test_the_folder_is_writable_when_praline_can_make_it() {
 		$file = new BonbonJson( $this->root );
-		$this->assertNull( $file->unwritable(), 'No file or folder yet.' );
+		$this->assertNull( $file->unwritable_folder(), 'No folder yet.' );
 		$this->assertDirectoryDoesNotExist( dirname( $this->file() ), 'Asking makes nothing.' );
 
 		$file->create();
-		$this->assertNull( $file->unwritable(), 'A file.' );
+		$this->assertNull( $file->unwritable_folder(), 'The folder.' );
 	}
 
-	public function test_the_file_is_unwritable_when_its_permissions_say_so() {
-		$file = new BonbonJson( $this->root );
-		$file->create();
+	public function test_a_read_only_file_is_not_replaced() {
+		$this->upload( 'theirs' );
 		$this->make_read_only( $this->file() );
+		$file = new BonbonJson( $this->root );
 
-		$this->assertSame( $this->file(), $file->unwritable() );
 		$this->assertFalse( $file->reset() );
+		$this->assertSame( 'theirs', file_get_contents( $this->file() ) );
+		$this->assertNull( $file->unwritable_folder(), 'The folder is another matter.' );
 	}
 
-	public function test_the_folder_is_unwritable_when_there_is_no_file_to_write() {
-		wp_mkdir_p( dirname( $this->file() ) );
+	public function test_a_writable_file_in_a_read_only_folder_is_still_updated() {
+		$this->upload( 'theirs' );
+		$this->make_read_only( dirname( $this->file() ) );
+		$file = new BonbonJson( $this->root );
+
+		$this->assertSame( dirname( $this->file() ), $file->unwritable_folder() );
+		$this->assertTrue( $file->reset() );
+		$this->assertSame( BonbonJson::contents(), file_get_contents( $this->file() ) );
+	}
+
+	public function test_no_file_is_written_in_a_read_only_folder() {
+		mkdir( dirname( $this->file() ) );
 		$this->make_read_only( dirname( $this->file() ) );
 
-		$this->assertSame( dirname( $this->file() ), ( new BonbonJson( $this->root ) )->unwritable() );
+		$this->assertFalse( ( new BonbonJson( $this->root ) )->reset() );
 	}
 
-	public function test_the_sites_folder_is_unwritable_when_well_known_cannot_be_made() {
+	public function test_the_sites_folder_is_named_when_well_known_cannot_be_made() {
 		$this->make_read_only( $this->root );
 
-		$this->assertSame( untrailingslashit( $this->root ), ( new BonbonJson( $this->root ) )->unwritable() );
+		$this->assertSame( untrailingslashit( $this->root ), ( new BonbonJson( $this->root ) )->unwritable_folder() );
 	}
 
-	public function test_a_file_in_the_folders_place_is_unwritable() {
+	public function test_a_file_in_the_folders_place_is_named() {
 		file_put_contents( dirname( $this->file() ), '' );
 
-		$this->assertSame( dirname( $this->file() ), ( new BonbonJson( $this->root ) )->unwritable() );
+		$this->assertSame( dirname( $this->file() ), ( new BonbonJson( $this->root ) )->unwritable_folder() );
 	}
 
 	/**

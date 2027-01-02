@@ -209,20 +209,24 @@ class BonbonJson {
 	}
 
 	/**
-	 * What has to be made writable before Praline can write the file: the
-	 * file, or the folder it or its own folder would be made in. Null when
-	 * nothing does.
+	 * Whether Praline can write the file: over the one that's there, or by
+	 * making it.
 	 */
-	public function unwritable(): ?string {
+	public function is_writable(): bool {
 		$path = $this->path();
-		if ( null === $path ) {
+		return null !== $path && ( file_exists( $path ) ? wp_is_writable( $path ) : null === $this->unwritable_folder() );
+	}
+
+	/**
+	 * The folder that has to be made writable before Praline can make or
+	 * delete the file: .well-known, or the site's own while there isn't one.
+	 * Null when none does.
+	 */
+	public function unwritable_folder(): ?string {
+		if ( null === $this->path() ) {
 			return null;
 		}
-		if ( file_exists( $path ) ) {
-			return wp_is_writable( $path ) ? null : $path;
-		}
-
-		$folder = dirname( $path );
+		$folder = dirname( $this->path() );
 		if ( ! file_exists( $folder ) ) {
 			$folder = dirname( $folder );
 		}
@@ -260,7 +264,7 @@ class BonbonJson {
 	 */
 	private function write(): bool {
 		$path = (string) $this->path();
-		if ( ! self::is_allowed() || null !== $this->unwritable() || ! wp_mkdir_p( dirname( $path ) ) ) {
+		if ( ! self::is_allowed() || ! $this->is_writable() || ! wp_mkdir_p( dirname( $path ) ) ) {
 			return false;
 		}
 		return false !== file_put_contents( $path, self::contents(), LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- See above: WP_Filesystem may need credentials.
