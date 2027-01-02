@@ -29,10 +29,20 @@ class Servable {
 	 */
 	public static function is_servable( WP_Post $post ): bool {
 		return PostTypeSupport::is_supported( $post->post_type )
-			&& 'publish' === get_post_status( $post )
-			&& '' === $post->post_password
-			&& ! PostTypeSupport::should_skip_noindexed( $post )
+			&& self::is_public( $post )
 			&& ! self::is_posts_page( $post );
+	}
+
+	/**
+	 * Whether the post is there for anyone to read, in Markdown or only in
+	 * HTML: published, with no password, and not hidden from search engines.
+	 *
+	 * @param WP_Post $post The post.
+	 */
+	public static function is_public( WP_Post $post ): bool {
+		return 'publish' === get_post_status( $post )
+			&& '' === $post->post_password
+			&& ! PostTypeSupport::should_skip_noindexed( $post );
 	}
 
 	/**

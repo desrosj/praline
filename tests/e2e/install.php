@@ -1,8 +1,8 @@
 <?php
 /**
  * Installs the end-to-end site: a static front page, an about page, three
- * posts (one password protected), pretty permalinks, and this plugin
- * active, with the standalone Markdown Alternate active too when
+ * posts (one password protected) in a category inside another, two of them
+ * with a tag, pretty permalinks, and this plugin active, with the standalone Markdown Alternate active too when
  * E2E_WITH_MARKDOWN_ALTERNATE is set. Prints the posts' IDs as JSON.
  *
  * @package Praline
@@ -85,6 +85,22 @@ $ids['protected'] = wp_insert_post(
 		'post_date'     => '2026-11-03 09:00:00',
 	)
 );
+
+$food    = wp_insert_term( 'Food', 'category' );
+$custard = wp_insert_term(
+	'Rhubarb & custard',
+	'category',
+	array(
+		'slug'        => 'rhubarb-custard',
+		'description' => 'The <em>best</em> pudding.',
+		'parent'      => $food['term_id'],
+	)
+);
+foreach ( array( 'older', 'newer', 'protected' ) as $key ) {
+	wp_set_post_categories( $ids[ $key ], array( $custard['term_id'] ) );
+}
+wp_set_post_tags( $ids['older'], 'Crumble' );
+wp_set_post_tags( $ids['newer'], 'Crumble' );
 
 // Delete the sample post and page wp_install made, so the outline is known.
 foreach ( get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'any', 'numberposts' => -1, 'post__not_in' => array_values( $ids ) ) ) as $sample ) {

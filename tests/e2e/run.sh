@@ -120,18 +120,51 @@ results="$(curl -s "$search_url?q=rhubarb")"
 echo "$results" | grep -q "($BASE/2026/11/02/newer-rhubarb-post.md)"; check "search finds a post, linked as Markdown" $?
 echo "$results" | grep -q 'protected-rhubarb-post'; [ $? -ne 0 ]; check "search leaves out the protected post" $?
 
+CATEGORY=/category/food/rhubarb-custard
+links_to_markdown() { curl -s -H "$BROWSER_ACCEPT" "$1" | grep -o '<link rel="alternate" type="text/markdown" href="[^"]*"' | cut -d'"' -f6; }
+
 if [ -z "$WITH_MA" ]; then
-	echo "Archives, which the outline, arrows and search don't cover"
-	for path in /author/admin/ /2026/11/ /2026/11/02/ /category/uncategorized/; do
+	echo "Archives without Markdown"
+	for path in /author/admin/ /2026/11/ /2026/11/02/; do
 		got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$BONBON_ACCEPT" "$BASE$path")"
 		[ "$got" = "200 text/html; charset=UTF-8" ]; check "BonBon at $path gets the HTML ($got)" $?
 	done
-	got="$(curl -s -o /dev/null -w '%{http_code}' -H "$BONBON_ACCEPT" "$BASE/category/uncategorized.md")"
-	[ "$got" = "404" ]; check "a category archive has no .md ($got)" $?
+
+	echo "Category and tag archives"
+	h="$(headers -H "$BONBON_ACCEPT" "$BASE$CATEGORY/")"
+	echo "$h" | grep -q '^HTTP/1.1 303'; check "BonBon at a category is sent on with a 303" $?
+	[ "$(echo "$h" | header_value Location)" = "$BASE$CATEGORY.md" ]; check "to its .md" $?
+	[ "$(echo "$h" | header_value Cache-Control)" = "private" ]; check "which shared caches don't store" $?
+	got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$BONBON_ACCEPT" "$BASE$CATEGORY.md")"
+	[ "$got" = "200 text/markdown; charset=UTF-8" ]; check "which answers Markdown ($got)" $?
+	category="$(curl -s "$BASE$CATEGORY.md")"
+	echo "$category" | grep -qx '# Rhubarb \\& custard'; check "titled with the category's name" $?
+	[ "$(echo "$category" | grep -c '^# ')" = "1" ]; check "once, though the theme's template has a title too" $?
+	echo "$category" | grep -qx 'The \*best\* pudding.'; check "with its description" $?
+	echo "$category" | grep -qx "## \[Newer rhubarb post\]($BASE/2026/11/02/newer-rhubarb-post.md)"; check "listing a post, linked to its Markdown" $?
+	echo "$category" | grep -q 'rotected'; [ $? -ne 0 ]; check "but not the protected post" $?
+	got="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$BROWSER_ACCEPT" "$BASE$CATEGORY/")"
+	[ "$got" = "200 text/html; charset=UTF-8" ]; check "a browser gets the HTML ($got)" $?
+	links="$(links_to_markdown "$BASE$CATEGORY/")"
+	[ "$links" = "$BASE$CATEGORY.md" ]; check "which links to the Markdown, once ($links)" $?
+	got="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$BASE$CATEGORY.md/")"
+	[ "$got" = "301 $BASE$CATEGORY.md" ]; check "a trailing slash is dropped from the .md ($got)" $?
+	got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/category/rhubarb-custard.md")"
+	[ "$got" = "404" ]; check "a nested category isn't at an address without its parent ($got)" $?
+	final="$(curl -s -L -o /dev/null -w '%{url_effective} %{http_code} %{content_type}' -H "$BONBON_ACCEPT" "$BASE/tag/crumble/")"
+	[ "$final" = "$BASE/tag/crumble.md 200 text/markdown; charset=UTF-8" ]; check "BonBon at a tag gets Markdown at its .md ($final)" $?
+	curl -s "$BASE/tag/crumble.md" | grep -qx "## \[Older rhubarb post\]($BASE/2026/11/01/older-rhubarb-post.md)"; check "listing a post with the tag" $?
+	got="$(curl -s -o /dev/null -w '%{http_code}' -H "$BONBON_ACCEPT" "$BASE/category/nothing.md")"
+	[ "$got" = "404" ]; check "a category that isn't there has no .md ($got)" $?
+	curl -s "$BASE/.well-known/toc.opml" | grep -Eq '/(category|tag)/'; [ $? -ne 0 ]; check "categories and tags aren't in the outline" $?
+	curl -s "$search_url?q=crumble" | grep -Eq '/(category|tag)/'; [ $? -ne 0 ]; check "or in search" $?
 else
-	echo "Archives, routed by the standalone Markdown Alternate's own rules"
+	echo "Archives, served by the standalone Markdown Alternate's own rules"
 	got="$(curl -s -o /dev/null -w '%{http_code}' -H "$BONBON_ACCEPT" "$BASE/category/uncategorized/")"
 	[ "$got" = "303" ]; check "BonBon at /category/uncategorized/ gets the standalone plugin's 303, so it is the one routing ($got)" $?
+	curl -s "$BASE$CATEGORY.md" | grep -qx 'taxonomy: "category"'; check "a category's .md is the standalone plugin's" $?
+	links="$(links_to_markdown "$BASE$CATEGORY/")"
+	[ "$links" = "$BASE$CATEGORY.md" ]; check "its HTML has the standalone plugin's link, and no other ($links)" $?
 fi
 
 echo "Content-Location"
@@ -151,7 +184,7 @@ echo "$h" | grep -q '^HTTP/1.1 301'; check "WordPress's canonical redirect sends
 h="$(headers "$BASE/.well-known/toc.opml")"
 echo "$h" | header_value Cache-Control | grep -qi 'no-cache'; [ $? -ne 0 ]; check "toc.opml isn't marked uncacheable the way a 404 is" $?
 LOGIN='X-E2E-Login-Required: 1'
-for path in /2026/11/02/newer-rhubarb-post.md /2026/11/02/newer-rhubarb-post/?format=markdown /index.md /.well-known/toc.opml /.well-known/bonbon.json '/.well-known/bonbon-search?q=rhubarb'; do
+for path in "$CATEGORY.md" /2026/11/02/newer-rhubarb-post.md /2026/11/02/newer-rhubarb-post/?format=markdown /index.md /.well-known/toc.opml /.well-known/bonbon.json '/.well-known/bonbon-search?q=rhubarb'; do
 	got="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "$LOGIN" -H "$BONBON_ACCEPT" "$BASE$path")"
 	[ "$got" = "302 $BASE/wp-login.php" ]; check "with a login required at priority 10, $path is sent to log in ($got)" $?
 done
@@ -205,6 +238,22 @@ echo "$page2" | grep -qx "urlNext: \"$BASE/index.md\""; check "with a right arro
 echo "$page2" | grep -qx "urlPrev: \"$BASE/page/3.md\""; check "and a left arrow on to /page/3.md" $?
 got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/page/9.md")"
 [ "$got" = "404" ]; check "a page past the last is a 404 ($got)" $?
+
+if [ -z "$WITH_MA" ]; then
+	echo "Pages of a category, one post to a page"
+	curl -s "$BASE$CATEGORY.md" | grep -qx "urlPrev: \"$BASE$CATEGORY/page/2.md\""; check "the first page's left arrow goes to the older posts, past its protected post" $?
+	h="$(headers -H "$BONBON_ACCEPT" "$BASE$CATEGORY/page/2/")"
+	[ "$(echo "$h" | header_value Location)" = "$BASE$CATEGORY/page/2.md" ]; check "the second page is sent on to /page/2.md" $?
+	links="$(links_to_markdown "$BASE$CATEGORY/page/2/")"
+	[ "$links" = "$BASE$CATEGORY/page/2.md" ]; check "and its HTML links there, once ($links)" $?
+	page2="$(curl -s "$BASE$CATEGORY/page/2.md")"
+	echo "$page2" | grep -qx "## \[Newer rhubarb post\]($BASE/2026/11/02/newer-rhubarb-post.md)"; check "which lists the next post" $?
+	echo "$page2" | grep -qx "link: \"$BASE$CATEGORY/page/2/\""; check "its link is the same page of the HTML" $?
+	echo "$page2" | grep -qx "urlNext: \"$BASE$CATEGORY.md\""; check "with a right arrow back to the first page" $?
+	echo "$page2" | grep -qx "urlPrev: \"$BASE$CATEGORY/page/3.md\""; check "and a left arrow on to the third" $?
+	got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE$CATEGORY/page/4.md")"
+	[ "$got" = "404" ]; check "a page past the last is a 404 ($got)" $?
+fi
 
 echo "Dev scripts don't run over the web"
 PLUGIN_PORT=$((PORT + 1))

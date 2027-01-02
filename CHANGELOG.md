@@ -2,6 +2,11 @@
 
 All notable changes to Praline are listed here, newest first.
 
+## Unreleased
+
+- **Category and tag archives as Markdown.** `/category/news/` is answered at `/category/news.md`, with `/category/news/page/2.md` and so on for the pages after the first, and the same for tags. Each has the name, the description and the posts of the same page of the HTML archive, shown the way the posts page shows them, with arrows to older and newer pages. Posts that aren't there for anyone to read are left out. The HTML links to its Markdown. Categories and tags aren't in the table of contents or search. With the standalone Markdown Alternate plugin active, it serves these archives its own way, as before. ([#53](https://github.com/desrosj/praline/issues/53))
+- **A theme's PHP template comes before a less specific block template,** as in WordPress. In a theme with both a `home.php` and a block template named `index`, the latest posts followed the block template, which the site never shows there. ([#53](https://github.com/desrosj/praline/issues/53))
+
 ## 1.1.1
 
 - **The featured image under the title.** BonBon 0.6.59 no longer draws a picture named in the front matter, so the featured image now comes in the Markdown, between the title and the text, with its alt text. It's left out when the text already starts with the same image, at any size. The `image` field stays in the front matter. Markdown cached by 1.1.0 is rebuilt, so every post gets its image. ([#34](https://github.com/desrosj/praline/pull/34))

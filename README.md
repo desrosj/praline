@@ -8,7 +8,7 @@ When BonBon asks for a post or page with `Accept: text/markdown`, it gets a 303 
 
 **With the standalone Markdown Alternate plugin active** (1.3.0 or later), Praline leaves its bundled copy off and lets the standalone plugin serve the Markdown, adding its front matter, outline, search and `Content-Location` on top through the same filters. Deactivate the standalone plugin and Praline's bundled copy takes over on the next request. **Tools → Site Health → Info → Praline** says which copy is serving. With an older standalone plugin, Praline stops and shows administrators a notice asking to update or deactivate it.
 
-While the standalone plugin serves the Markdown, its own rules decide which addresses send BonBon on to a `.md`, so Markdown Alternate's behavior applies there: BonBon is sent from a password-protected post to a 403, and category and tag archives have Markdown of their own. The outline, arrows and search still link only posts and pages that have Markdown.
+While the standalone plugin serves the Markdown, its own rules decide which addresses send BonBon on to a `.md`, so Markdown Alternate's behavior applies there: BonBon is sent from a password-protected post to a 403, and category and tag archives get Markdown Alternate's Markdown, which lists up to 100 posts, rather than Praline's (below). The outline, arrows and search still link only posts and pages that have Markdown.
 
 ## What it adds
 
@@ -36,6 +36,20 @@ oldest post ⇄ … ⇄ newest post ⇄ front page ⇄ next page ⇄ … ⇄ las
 
 So ◀ on a post is the older one, ▶ on the newest post goes to the front page, and ◀ on the front page goes back to the newest post.
 
+**Category and tag archives**, a page at a time, each with the category or tag's name, its description and the posts the same page of the HTML archive has:
+
+| HTML | Markdown |
+|---|---|
+| `/category/news/` | `/category/news.md` |
+| `/category/news/page/2/` | `/category/news/page/2.md` |
+| `/tag/rhubarb/` | `/tag/rhubarb.md` |
+
+- Each post is shown whole, as an excerpt or as a title, as on the posts page: the way the block theme's template shows it, or in a classic theme the way the site's feeds do.
+- A post that isn't there for anyone to read (password protected, private, or skipped as noindexed) is left out, so a page can have fewer posts than its HTML.
+- The front matter has `title`, `description` and `link`, and `urlPrev` and `urlNext` go to the archive's older and newer pages.
+- The HTML has a `<link rel="alternate" type="text/markdown">` to the same page's Markdown.
+- Archives of categories and tags that Yoast SEO hides from search engines, other taxonomies, authors and dates answer with their HTML.
+
 **`/.well-known/bonbon.json`** names `urlSearch`, at **`/.well-known/bonbon-search?q=word`**, which answers a Markdown page of results.
 - Some hosts answer every `.json` request themselves, before WordPress runs. If `bonbon.json` is a 404, upload a static `/.well-known/bonbon.json` containing `{"urlSearch": "https://example.com/.well-known/bonbon-search"}`, with your own domain.
 
@@ -43,7 +57,7 @@ So ◀ on a post is the older one, ▶ on the newest post goes to the front page
 
 ## What is linked
 
-Only content that is actually served as Markdown is linked anywhere: published, supported types, not password protected, not skipped as noindexed, and not the posts page. The posts page's Markdown is served, at its own `.md` address, but it isn't in the outline or on the arrows yet.
+Only content that is actually served as Markdown is linked anywhere: published, supported types, not password protected, not skipped as noindexed, and not the posts page. The posts page's Markdown is served, at its own `.md` address, but it isn't in the outline or on the arrows yet. Neither are category and tag archives, and search doesn't find them.
 
 A post's cached Markdown is rebuilt when that post is edited. Every post's cached Markdown and the outline are rebuilt when a post or page is published or unpublished, when a published one's title, date, slug, password, parent, order or Yoast noindex setting changes, or when the front page, posts page, site name or permalinks change. Those are what the outline and the arrows show, so an edit to anything else, such as a post's text, rebuilds only that post. `FrontMatter::FORMAT` is part of the cache token; change it whenever the output changes for every post.
 

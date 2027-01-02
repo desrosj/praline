@@ -75,6 +75,7 @@ class PluginTest extends WP_UnitTestCase {
 		$this->assertContains( Praline\MarkdownRouter::class, $classes );
 		$this->assertNotContains( RewriteHandler::class, $classes );
 		$this->assertContains( AlternateLinkHandler::class, $classes );
+		$this->assertContains( Praline\TermArchives::class, $classes );
 		$this->assertContains( Praline\SiteVersion::class, $classes );
 		$this->assertContains( Praline\NoindexPolicy::class, $classes );
 		$this->assertContains( Praline\FrontMatter::class, $classes );

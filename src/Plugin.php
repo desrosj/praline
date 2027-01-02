@@ -73,6 +73,7 @@ class Plugin {
 		if ( null === $this->standalone_version ) {
 			$this->components[] = new MarkdownRouter();
 			$this->components[] = new AlternateLinkHandler();
+			$this->components[] = new TermArchives();
 		}
 
 		foreach ( $this->components as $component ) {

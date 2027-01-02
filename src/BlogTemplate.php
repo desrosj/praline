@@ -13,12 +13,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Read from the block template WordPress would use for the front page or
- * the posts page. Only its main part is kept: the blocks in the Group
- * whose tag is <main>, or, in a template without one, every top-level
- * block but the template parts (the header and footer). The Query Loop
- * that shows the page's own posts (inherit: true) is taken out, with a
- * mark left where it was, since PostsIndex lists the posts itself.
+ * Read from the block template WordPress would use for the front page, the
+ * posts page, or a category or tag archive. Only its main part is kept: the
+ * blocks in the Group whose tag is <main>, or, in a template without one,
+ * every top-level block but the template parts (the header and footer). The
+ * Query Loop that shows the page's own posts (inherit: true) is taken out,
+ * with a mark left where it was, since PostsList lists the posts itself. So
+ * are an archive's title and description, which TermArchives puts first.
  */
 final class BlogTemplate {
 
@@ -66,14 +67,35 @@ final class BlogTemplate {
 			return null;
 		}
 
-		// The order template-loader.php tries them in.
-		$hierarchy = is_front_page() ? array( 'front-page', 'home', 'index' ) : array( 'home', 'index' );
-		$template  = resolve_block_template( $hierarchy[0], $hierarchy, '' );
+		$hierarchy = self::hierarchy();
+
+		// A theme's PHP template comes before any block template less specific than it, as in locate_block_template().
+		$php_template = locate_template( array_map( static fn( string $slug ) => $slug . '.php', $hierarchy ) );
+		if ( '' !== $php_template ) {
+			$hierarchy = array_slice( $hierarchy, 0, 1 + (int) array_search( basename( $php_template, '.php' ), $hierarchy, true ) );
+		}
+
+		$template = resolve_block_template( $hierarchy[0], $hierarchy, $php_template );
 		if ( ! $template instanceof \WP_Block_Template || '' === trim( (string) $template->content ) ) {
 			return null;
 		}
 
 		return self::from_content( $template->content );
+	}
+
+	/**
+	 * The names of the templates for the current request, in the order
+	 * template-loader.php tries them.
+	 *
+	 * @return string[]
+	 */
+	private static function hierarchy(): array {
+		if ( is_category() || is_tag() ) {
+			$type = is_category() ? 'category' : 'tag';
+			$term = get_queried_object();
+			return array( $type . '-' . urldecode( $term->slug ), $type . '-' . $term->slug, $type . '-' . $term->term_id, $type, 'archive', 'index' );
+		}
+		return is_front_page() ? array( 'front-page', 'home', 'index' ) : array( 'home', 'index' );
 	}
 
 	/**
@@ -106,7 +128,7 @@ final class BlogTemplate {
 			}
 		}
 
-		return new self( self::replace_query( $blocks ), $show, $excerpt_length );
+		return new self( self::replace_query( self::without_archive_title( $blocks ) ), $show, $excerpt_length );
 	}
 
 	/**
@@ -156,6 +178,24 @@ final class BlogTemplate {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * The blocks, with the ones that show the archive's title, name or
+	 * description emptied. The ones in a list of terms are about those terms.
+	 *
+	 * @param array $blocks Parsed blocks.
+	 */
+	private static function without_archive_title( array $blocks ): array {
+		foreach ( $blocks as $i => $block ) {
+			if ( in_array( $block['blockName'], array( 'core/term-name', 'core/term-description' ), true )
+				|| ( 'core/query-title' === $block['blockName'] && 'archive' === ( $block['attrs']['type'] ?? '' ) ) ) {
+				$blocks[ $i ] = parse_blocks( ' ' )[0];
+			} elseif ( 'core/terms-query' !== $block['blockName'] && ! empty( $block['innerBlocks'] ) ) {
+				$blocks[ $i ]['innerBlocks'] = self::without_archive_title( $block['innerBlocks'] );
+			}
+		}
+		return $blocks;
 	}
 
 	/**
