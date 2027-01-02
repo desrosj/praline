@@ -70,6 +70,7 @@ class Plugin {
 			new Router(),
 			new BonbonJson(),
 			new SiteHealth(),
+			new ReadingSettings(),
 			new PostsIndex(),
 			new ContentLocation(),
 		);

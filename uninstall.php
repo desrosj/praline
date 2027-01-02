@@ -1,14 +1,15 @@
 <?php
 /**
  * Removes what the plugin stored when it is deleted: the site version, the
- * upgrade version, the hash of bonbon.json, the cached outline and each
- * post's cached Markdown. The rewrite rules and bonbon.json itself went when
- * it was deactivated.
+ * upgrade version, the hash of bonbon.json, the settings on the Reading
+ * screen, the cached outline and each post's cached Markdown. The rewrite
+ * rules and bonbon.json itself went when it was deactivated.
  *
  * WordPress runs this file without loading the plugin, so the names are
  * written out here: SiteVersion::OPTION, Upgrade::OPTION,
- * BonbonJson::HASH_OPTION, TableOfContents::CACHE_KEY, and the bundled
- * ContentRenderer's md_alt_cache_{post ID}.
+ * BonbonJson::HASH_OPTION, ReadingSettings::FIELDS,
+ * TableOfContents::CACHE_KEY, and the bundled ContentRenderer's
+ * md_alt_cache_{post ID}.
  *
  * @package Praline
  */
@@ -23,6 +24,8 @@ $praline_uninstall = static function () {
 	delete_option( 'praline_site_version' );
 	delete_option( 'praline_upgrade_version' );
 	delete_option( 'praline_bonbon_json_hash' );
+	delete_option( 'praline_url_update_socket' );
+	delete_option( 'praline_url_mirror_of' );
 	delete_transient( 'praline_toc' );
 
 	if ( wp_using_ext_object_cache() ) {

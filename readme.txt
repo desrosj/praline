@@ -20,7 +20,7 @@ Beyond the Markdown itself, Praline gives BonBon everything it reads:
 * **The featured image under the title**, in the Markdown itself, unless the post already starts with it.
 * **A table of contents** at `/.well-known/toc.opml`: the posts by year, month and day, newest first, then the pages.
 * **Arrows that run one way through the whole site**: from the oldest post to the newest, on to the front page, then through the pages.
-* **Site search**, named in `/.well-known/bonbon.json`.
+* **Site search**, named in `/.well-known/bonbon.json`, with BonBon's other settings on **Settings → Reading**.
 * **The latest posts as Markdown**, on a front page that shows them (`/index.md`) and on the posts page (`/blog.md`), with the posts the HTML page shows.
 * **`Content-Location`**, naming the `.md` file when Markdown is served at an address that isn't one.
 
@@ -76,7 +76,7 @@ Yes, when they check on `template_redirect` at the default priority (10) or earl
 
 = What happens when I delete the plugin? =
 
-It removes what it stored: its site and upgrade versions, the hash of its `bonbon.json`, the cached table of contents and each post's cached Markdown. Deactivating it removes its `.md` rewrite rules, and its `bonbon.json` unless you have changed it.
+It removes what it stored: its site and upgrade versions, the hash of its `bonbon.json`, its settings, the cached table of contents and each post's cached Markdown. Deactivating it removes its `.md` rewrite rules, and its `bonbon.json` unless you have changed it.
 
 == Changelog ==
 

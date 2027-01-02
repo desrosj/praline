@@ -67,16 +67,16 @@ class BonbonJson {
 			/**
 			 * Filters the address of the WebSocket that tells BonBon a page changed.
 			 *
-			 * @param string $url The address (ws:// or wss://), or '' to leave urlUpdateSocket out.
+			 * @param string $url The address (ws:// or wss://), or '' to leave urlUpdateSocket out. By default, the one on Settings > Reading.
 			 */
-			'urlUpdateSocket' => apply_filters( 'praline_url_update_socket', '' ),
+			'urlUpdateSocket' => apply_filters( 'praline_url_update_socket', get_option( 'praline_url_update_socket', '' ) ),
 
 			/**
 			 * Filters the address of the HTML site this site is the Markdown version of.
 			 *
-			 * @param string $url The address, or '' to leave urlMirrorOf out.
+			 * @param string $url The address, or '' to leave urlMirrorOf out. By default, the one on Settings > Reading.
 			 */
-			'urlMirrorOf'     => apply_filters( 'praline_url_mirror_of', '' ),
+			'urlMirrorOf'     => apply_filters( 'praline_url_mirror_of', get_option( 'praline_url_mirror_of', '' ) ),
 		);
 
 		return array_filter( $settings, static fn( $url ) => is_string( $url ) && '' !== $url );
