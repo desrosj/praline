@@ -2,6 +2,10 @@
 
 All notable changes to Praline are listed here, newest first.
 
+## Unreleased
+
+- **The front page and posts page link to their Markdown.** When they list the latest posts, their HTML now has the `<link rel="alternate" type="text/markdown">` that posts and pages already have, on every page of the list. Some hosts' caches, such as WordPress.com's, answer BonBon with the HTML they saved for a browser. BonBon follows the link, so it gets the Markdown anyway. ([#45](https://github.com/desrosj/praline/issues/45))
+
 ## 1.1.1
 
 - **The featured image under the title.** BonBon 0.6.59 no longer draws a picture named in the front matter, so the featured image now comes in the Markdown, between the title and the text, with its alt text. It's left out when the text already starts with the same image, at any size. The `image` field stays in the front matter. Markdown cached by 1.1.0 is rebuilt, so every post gets its image. ([#34](https://github.com/desrosj/praline/pull/34))

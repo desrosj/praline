@@ -63,6 +63,8 @@ check() { # check "description" condition-exit-status
 }
 headers() { curl -s -o /dev/null -D - "$@" | tr -d '\r'; }
 header_value() { grep -i "^$1:" | head -1 | cut -d' ' -f2-; }
+# The Markdown addresses a browser's HTML page links to in its head.
+alternate_links() { curl -s -H "$BROWSER_ACCEPT" "$1" | grep -o '<link rel="alternate" type="text/markdown" href="[^"]*"' | cut -d'"' -f6; }
 
 echo "A browser and BonBon at the same address"
 h="$(headers -H "$BROWSER_ACCEPT" "$BASE/")"
@@ -186,6 +188,8 @@ echo "$blog" | grep -q "($BASE/2026/11/03/protected-rhubarb-post/)"; check "and 
 echo "$blog" | grep -q 'Secret'; [ $? -ne 0 ]; check "without its text" $?
 got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/news/page/2.md")"
 [ "$got" = "404" ]; check "a page past the last is a 404 ($got)" $?
+links="$(alternate_links "$BASE/news/")"
+[ "$links" = "$BASE/news.md" ]; check "its HTML links to its Markdown, once ($links)" $?
 
 echo "Latest posts on the front page"
 php show-posts-on-front.php || { echo "switching the front page failed"; exit 1; }
@@ -205,6 +209,10 @@ echo "$page2" | grep -qx "urlNext: \"$BASE/index.md\""; check "with a right arro
 echo "$page2" | grep -qx "urlPrev: \"$BASE/page/3.md\""; check "and a left arrow on to /page/3.md" $?
 got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/page/9.md")"
 [ "$got" = "404" ]; check "a page past the last is a 404 ($got)" $?
+links="$(alternate_links "$BASE/")"
+[ "$links" = "$BASE/index.md" ]; check "its HTML links to /index.md, once ($links)" $?
+links="$(alternate_links "$BASE/page/2/")"
+[ "$links" = "$BASE/page/2.md" ]; check "and the second page's to /page/2.md ($links)" $?
 
 echo "Dev scripts don't run over the web"
 PLUGIN_PORT=$((PORT + 1))

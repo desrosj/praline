@@ -4,7 +4,7 @@
 
 Serves a WordPress site's posts and pages as Markdown for [BonBon](https://github.com/scripting/bonBon), the browser for the Markdown web, with everything BonBon reads beyond the Markdown itself.
 
-When BonBon asks for a post or page with `Accept: text/markdown`, it gets a 303 to that page's `.md` address. Browsers get the same HTML as always. The Markdown itself comes from the parts of [Markdown Alternate](https://github.com/ProgressPlanner/markdown-alternate) this plugin bundles (see [Credits and license](#credits-and-license)), so it needs no other plugin.
+When BonBon asks for a post or page with `Accept: text/markdown`, it gets a 303 to that page's `.md` address. Browsers get the same HTML as always, with a `<link rel="alternate" type="text/markdown">` to the Markdown, which BonBon follows when a host's cache answers it with the HTML. The Markdown itself comes from the parts of [Markdown Alternate](https://github.com/ProgressPlanner/markdown-alternate) this plugin bundles (see [Credits and license](#credits-and-license)), so it needs no other plugin.
 
 **With the standalone Markdown Alternate plugin active** (1.3.0 or later), Praline leaves its bundled copy off and lets the standalone plugin serve the Markdown, adding its front matter, outline, search and `Content-Location` on top through the same filters. Deactivate the standalone plugin and Praline's bundled copy takes over on the next request. **Tools → Site Health → Info → Praline** says which copy is serving. With an older standalone plugin, Praline stops and shows administrators a notice asking to update or deactivate it.
 
