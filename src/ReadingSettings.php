@@ -1,6 +1,6 @@
 <?php
 /**
- * The BonBon section on Settings > Reading.
+ * The Praline section on Settings > Reading.
  *
  * @package Praline
  */
@@ -33,22 +33,38 @@ class ReadingSettings {
 	}
 
 	/**
+	 * The section's address in wp-admin.
+	 */
+	public static function url(): string {
+		return admin_url( 'options-reading.php#praline' );
+	}
+
+	/**
 	 * Adds the section and its fields.
 	 */
 	public function add(): void {
-		add_settings_section( 'praline_bonbon', __( 'BonBon', 'praline' ), array( $this, 'show_section' ), 'reading' );
+		add_settings_section(
+			'praline',
+			__( 'Praline', 'praline' ),
+			array( $this, 'show_section' ),
+			'reading',
+			array(
+				'before_section' => '<div id="praline">',
+				'after_section'  => '</div>',
+			)
+		);
 
 		$this->add_field(
 			'praline_url_update_socket',
 			__( 'Update socket', 'praline' ),
 			__( 'The address of a WebSocket server that says when a page has changed, so BonBon can reload it. It starts with wss:// or ws://. Praline doesn’t include a server.', 'praline' ),
-			'wss://example.com/socket'
+			(string) preg_replace( '/^http/', 'ws', home_url( '/socket' ) ) // https becomes wss.
 		);
 		$this->add_field(
 			'praline_url_mirror_of',
 			__( 'Mirror of', 'praline' ),
 			__( 'If this site is the Markdown version of another site, that site’s address. In BonBon, links to its pages then open the copies here. Most sites should leave this empty.', 'praline' ),
-			'https://example.com/'
+			home_url( '/' )
 		);
 	}
 
@@ -77,7 +93,7 @@ class ReadingSettings {
 			$label,
 			array( $this, 'show_field' ),
 			'reading',
-			'praline_bonbon',
+			'praline',
 			array(
 				'label_for'   => $option,
 				'description' => $description,

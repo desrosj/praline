@@ -65,6 +65,43 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '#<input[^>]* id="' . $option . '"[^>]* value="' . preg_quote( $url, '#' ) . '"#', $screen );
 	}
 
+	public function test_the_section_is_headed_praline_and_can_be_linked_to() {
+		$screen = $this->screen();
+
+		$this->assertMatchesRegularExpression( '#<h2[^>]*>Praline</h2>#', $screen );
+		$this->assertStringContainsString( 'id="' . wp_parse_url( ReadingSettings::url(), PHP_URL_FRAGMENT ) . '"', $screen );
+		$this->assertStringStartsWith( admin_url( 'options-reading.php#' ), ReadingSettings::url() );
+	}
+
+	/**
+	 * @dataProvider data_fields
+	 */
+	public function test_a_field_is_empty_until_something_is_saved( string $option ) {
+		$this->assertMatchesRegularExpression( '#<input[^>]* id="' . $option . '"[^>]* value=""#', $this->screen() );
+	}
+
+	/**
+	 * @dataProvider data_placeholders
+	 */
+	public function test_a_placeholder_shows_an_address_on_this_site( string $home, string $socket, string $mirror ) {
+		update_option( 'home', $home );
+		unset( $GLOBALS['wp_settings_sections']['reading'], $GLOBALS['wp_settings_fields']['reading'] );
+		( new ReadingSettings() )->add();
+
+		$screen = $this->screen();
+
+		$this->assertStringContainsString( 'placeholder="' . $socket . '"', $screen );
+		$this->assertStringContainsString( 'placeholder="' . $mirror . '"', $screen );
+	}
+
+	public function data_placeholders(): array {
+		return array(
+			'https'          => array( 'https://my.example.org', 'wss://my.example.org/socket', 'https://my.example.org/' ),
+			'http'           => array( 'http://my.example.org', 'ws://my.example.org/socket', 'http://my.example.org/' ),
+			'a subdirectory' => array( 'https://my.example.org/blog', 'wss://my.example.org/blog/socket', 'https://my.example.org/blog/' ),
+		);
+	}
+
 	/**
 	 * @dataProvider data_fields
 	 */

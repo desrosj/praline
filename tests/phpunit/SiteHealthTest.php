@@ -6,6 +6,7 @@
  */
 
 use Praline\BonbonJson;
+use Praline\ReadingSettings;
 use Praline\SiteHealth;
 
 class SiteHealthTest extends WP_UnitTestCase {
@@ -220,5 +221,16 @@ class SiteHealthTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'notice-success', $this->notice( 'done' ) );
 		$this->assertStringContainsString( 'notice-error', $this->notice( 'failed' ) );
 		$this->assertSame( '', $this->notice( 'anything else' ) );
+	}
+
+	public function test_every_result_links_to_the_settings() {
+		$link = 'href="' . esc_url( ReadingSettings::url() ) . '"';
+		$this->assertStringContainsString( $link, $this->check()['description'], 'No file.' );
+
+		( new BonbonJson() )->create();
+		$this->assertStringContainsString( $link, $this->check()['description'], 'Managed.' );
+
+		file_put_contents( $this->file(), '{}' );
+		$this->assertStringContainsString( $link, $this->check()['description'], 'Changed.' );
 	}
 }
