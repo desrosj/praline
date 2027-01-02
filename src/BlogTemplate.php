@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * whose tag is <main>, or, in a template without one, every top-level
  * block but the template parts (the header and footer). The Query Loop
  * that shows the page's own posts (inherit: true) is taken out, with a
- * mark left where it was, since PostsIndex lists the posts itself.
+ * mark left where it was, since PostsList lists the posts itself.
  */
 final class BlogTemplate {
 
