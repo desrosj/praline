@@ -45,5 +45,13 @@ if ( isset( $_SERVER['HTTP_X_E2E_LOGIN_REQUIRED'] ) ) {
 	);
 }
 
+// A stand-in for Batcache, WordPress.com's page cache: the function it gives
+// plugins to keep an answer from being saved, which says here that it was called.
+if ( isset( $_SERVER['HTTP_X_E2E_BATCACHE'] ) ) {
+	function batcache_cancel() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+		header( 'X-E2E-Batcache-Canceled: 1' );
+	}
+}
+
 wp();
 require ABSPATH . WPINC . '/template-loader.php';

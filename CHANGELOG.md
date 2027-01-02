@@ -5,6 +5,7 @@ All notable changes to Praline are listed here, newest first.
 ## Unreleased
 
 - **The front page and posts page link to their Markdown.** When they list the latest posts, their HTML now has the `<link rel="alternate" type="text/markdown">` that posts and pages already have, on every page of the list. Some hosts' caches, such as WordPress.com's, answer BonBon with the HTML they saved for a browser. BonBon follows the link, so it gets the Markdown anyway. ([#45](https://github.com/desrosj/praline/issues/45))
+- **Batcache no longer saves the redirect to the Markdown.** Batcache, WordPress.com's page cache, ignores the headers that tell caches not to save the redirect that sends BonBon to a `.md` address. It could save that redirect and give it to browsers, which then got the Markdown. Praline now calls Batcache's own `batcache_cancel()` before redirecting. With the standalone Markdown Alternate plugin active, that plugin sends the redirects for posts and pages, so this doesn't cover them. ([#45](https://github.com/desrosj/praline/issues/45))
 
 ## 1.1.1
 

@@ -63,6 +63,9 @@ check() { # check "description" condition-exit-status
 }
 headers() { curl -s -o /dev/null -D - "$@" | tr -d '\r'; }
 header_value() { grep -i "^$1:" | head -1 | cut -d' ' -f2-; }
+# Whether an answer was kept out of Batcache: "303 1" is a 303 that was.
+BATCACHE='X-E2E-Batcache: 1'
+batcache() { headers -H "$BATCACHE" -H "$1" "$2" | awk 'NR == 1 { status = $2 } tolower($1) == "x-e2e-batcache-canceled:" { canceled = " " $2 } END { print status canceled }'; }
 # The Markdown addresses a browser's HTML page links to in its head.
 alternate_links() { curl -s -H "$BROWSER_ACCEPT" "$1" | grep -o '<link rel="alternate" type="text/markdown" href="[^"]*"' | cut -d'"' -f6; }
 
@@ -163,6 +166,10 @@ got="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "$LOGIN" -H "$B
 if [ -z "$WITH_MA" ]; then
 	echo "Standalone: only this plugin is active"
 	label="the bundled Markdown Alternate"
+	got="$(batcache "$BONBON_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post/")"
+	[ "$got" = "303 1" ]; check "BonBon's redirect from a post is kept out of Batcache ($got)" $?
+	got="$(batcache "$BROWSER_ACCEPT" "$BASE/2026/11/02/newer-rhubarb-post/")"
+	[ "$got" = "200" ]; check "but a browser's HTML isn't ($got)" $?
 else
 	echo "With the standalone Markdown Alternate active"
 	label="the standalone Markdown Alternate"
@@ -190,6 +197,8 @@ got="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/news/page/2.md")"
 [ "$got" = "404" ]; check "a page past the last is a 404 ($got)" $?
 links="$(alternate_links "$BASE/news/")"
 [ "$links" = "$BASE/news.md" ]; check "its HTML links to its Markdown, once ($links)" $?
+got="$(batcache "$BONBON_ACCEPT" "$BASE/news/")"
+[ "$got" = "303 1" ]; check "BonBon's redirect is kept out of Batcache ($got)" $?
 
 echo "Latest posts on the front page"
 php show-posts-on-front.php || { echo "switching the front page failed"; exit 1; }
@@ -213,6 +222,10 @@ links="$(alternate_links "$BASE/")"
 [ "$links" = "$BASE/index.md" ]; check "its HTML links to /index.md, once ($links)" $?
 links="$(alternate_links "$BASE/page/2/")"
 [ "$links" = "$BASE/page/2.md" ]; check "and the second page's to /page/2.md ($links)" $?
+got="$(batcache "$BONBON_ACCEPT" "$BASE/")"
+[ "$got" = "303 1" ]; check "BonBon's redirect is kept out of Batcache ($got)" $?
+got="$(batcache "$BROWSER_ACCEPT" "$BASE/")"
+[ "$got" = "200" ]; check "but a browser's HTML isn't ($got)" $?
 
 echo "Dev scripts don't run over the web"
 PLUGIN_PORT=$((PORT + 1))
