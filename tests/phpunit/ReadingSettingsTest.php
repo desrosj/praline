@@ -7,6 +7,7 @@
 
 use Praline\BonbonJson;
 use Praline\ReadingSettings;
+use Praline\Router;
 
 class ReadingSettingsTest extends WP_UnitTestCase {
 
@@ -26,7 +27,6 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 		if ( file_exists( $this->file() ) ) {
 			unlink( $this->file() );
 		}
-		unset( $_GET[ ReadingSettings::OVERWRITE ], $_REQUEST['_wpnonce'] );
 		parent::tear_down();
 	}
 
@@ -38,6 +38,7 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 
 	public function data_fields(): array {
 		return array(
+			'search'        => array( 'praline_url_search', 'urlSearch', 'https://example.net/search' ),
 			'update socket' => array( 'praline_url_update_socket', 'urlUpdateSocket', 'wss://example.org/socket' ),
 			'mirror of'     => array( 'praline_url_mirror_of', 'urlMirrorOf', 'https://example.net/' ),
 		);
@@ -87,23 +88,27 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 	/**
 	 * @dataProvider data_placeholders
 	 */
-	public function test_a_placeholder_shows_an_address_on_this_site( string $home, string $socket, string $mirror ) {
+	public function test_placeholders_are_addresses_on_this_site( string $home, string $search, string $socket ) {
 		update_option( 'home', $home );
 		unset( $GLOBALS['wp_settings_sections']['reading'], $GLOBALS['wp_settings_fields']['reading'] );
 		( new ReadingSettings() )->add();
 
 		$screen = $this->screen();
 
+		$this->assertStringContainsString( 'placeholder="' . $search . '"', $screen );
 		$this->assertStringContainsString( 'placeholder="' . $socket . '"', $screen );
-		$this->assertStringContainsString( 'placeholder="' . $mirror . '"', $screen );
 	}
 
 	public function data_placeholders(): array {
 		return array(
-			'https'          => array( 'https://my.example.org', 'wss://my.example.org/socket', 'https://my.example.org/' ),
-			'http'           => array( 'http://my.example.org', 'ws://my.example.org/socket', 'http://my.example.org/' ),
-			'a subdirectory' => array( 'https://my.example.org/blog', 'wss://my.example.org/blog/socket', 'https://my.example.org/blog/' ),
+			'https'          => array( 'https://my.example.org', 'https://my.example.org/.well-known/bonbon-search', 'wss://my.example.org/socket' ),
+			'http'           => array( 'http://my.example.org', 'http://my.example.org/.well-known/bonbon-search', 'ws://my.example.org/socket' ),
+			'a subdirectory' => array( 'https://my.example.org/blog', 'https://my.example.org/blog/.well-known/bonbon-search', 'wss://my.example.org/blog/socket' ),
 		);
+	}
+
+	public function test_the_mirrored_sites_placeholder_is_another_site() {
+		$this->assertStringContainsString( 'placeholder="https://myothersite.com/"', $this->screen() );
 	}
 
 	/**
@@ -118,12 +123,17 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 	/**
 	 * @dataProvider data_fields
 	 */
-	public function test_emptying_the_field_leaves_it_out_of_bonbon_json( string $option, string $name, string $url ) {
+	public function test_emptying_the_field_puts_back_what_was_there_without_it( string $option, string $name, string $url ) {
+		$before = BonbonJson::settings();
 		update_option( $option, $url );
 		update_option( $option, '' );
 
-		$this->assertArrayNotHasKey( $name, BonbonJson::settings() );
+		$this->assertSame( $before, BonbonJson::settings() );
 		$this->assertSame( array(), get_settings_errors( $option ) );
+	}
+
+	public function test_without_a_search_of_its_own_the_site_uses_pralines() {
+		$this->assertSame( home_url( Router::SEARCH_PATH ), BonbonJson::settings()['urlSearch'] );
 	}
 
 	/**
@@ -153,6 +163,7 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 			'a web page as the socket'       => array( 'praline_url_update_socket', 'wss://example.org/socket', 'https://example.org/' ),
 			'a socket without a scheme'      => array( 'praline_url_update_socket', 'wss://example.org/socket', 'example.org/socket' ),
 			'a socket without a host'        => array( 'praline_url_update_socket', 'wss://example.org/socket', 'wss://' ),
+			'a socket as the search'         => array( 'praline_url_search', 'https://example.net/search', 'wss://example.org/' ),
 			'a socket as the mirrored site'  => array( 'praline_url_mirror_of', 'https://example.net/', 'wss://example.org/' ),
 			'a script as the mirrored site'  => array( 'praline_url_mirror_of', 'https://example.net/', 'javascript:alert(1)' ),
 		);
@@ -180,139 +191,52 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Puts someone else's file in place, and signs in.
+	 * Puts a file with other settings in place.
 	 */
-	private function with_their_file( string $role = 'administrator' ): void {
+	private function with_a_changed_file(): void {
 		wp_mkdir_p( dirname( $this->file() ) );
 		file_put_contents( $this->file(), '{"urlSearch":"https://example.net/search"}' );
-		wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
 	}
 
-	/**
-	 * What the form outside the settings form, and its script, print.
-	 */
-	private function footer(): string {
-		ob_start();
-		( new ReadingSettings() )->show_overwrite_form();
-		return (string) ob_get_clean();
+	public function test_says_when_the_file_differs() {
+		$this->with_a_changed_file();
+
+		$this->assertStringContainsString( 'The contents of the <code>.well-known/bonbon.json</code> file differ from the settings below.', $this->screen() );
 	}
 
-	/**
-	 * Presses the button, and answers with where it goes on to.
-	 */
-	private function press_the_button(): string {
-		$_REQUEST['_wpnonce'] = wp_create_nonce( ReadingSettings::OVERWRITE );
-		add_filter(
-			'wp_redirect',
-			static function ( $location ) {
-				throw new RuntimeException( $location );
-			}
-		);
-		try {
-			( new ReadingSettings() )->overwrite_bonbon_json();
-		} catch ( RuntimeException $redirect ) {
-			return $redirect->getMessage();
-		}
-		return '';
-	}
-
-	public function test_says_when_the_settings_are_not_in_the_file_with_a_button_to_overwrite_it() {
-		$this->with_their_file();
-
-		$screen = $this->screen();
-
-		$this->assertStringContainsString( 'not managing your bonbon.json file', $screen );
-		$this->assertStringContainsString( '<button type="submit" form="praline-overwrite"', $screen );
-		$this->assertStringNotContainsString( '<form', $screen, 'The section is inside the settings form already.' );
-	}
-
-	public function test_the_button_has_a_form_of_its_own_that_asks_first() {
-		$this->with_their_file();
-
-		$footer = $this->footer();
-
-		$this->assertStringContainsString( '<form id="praline-overwrite" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"', $footer );
-		$this->assertStringContainsString( 'value="' . ReadingSettings::OVERWRITE . '"', $footer );
-		$this->assertStringContainsString( wp_create_nonce( ReadingSettings::OVERWRITE ), $footer );
-		$this->assertStringContainsString( 'confirm(', $footer );
-	}
-
-	public function test_says_nothing_about_the_file_when_there_is_nothing_to_overwrite() {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$this->assertStringNotContainsString( 'not managing', $this->screen() );
-		$this->assertSame( '', $this->footer() );
+	public function test_says_nothing_when_the_file_does_not_differ() {
+		$this->assertStringNotContainsString( 'differ from', $this->screen(), 'No file.' );
 
 		( new BonbonJson() )->create();
-		$this->assertStringNotContainsString( 'not managing', $this->screen() );
-		$this->assertSame( '', $this->footer() );
+		$this->assertStringNotContainsString( 'differ from', $this->screen(), 'Praline\'s file.' );
 	}
 
-	public function test_without_a_button_when_the_file_cannot_be_written_it_points_to_site_health() {
-		$this->with_their_file();
-		add_filter( 'file_mod_allowed', '__return_false' );
+	public function test_the_reset_button_is_always_there_after_every_field() {
+		$button = '#<button type="button"[^>]* id="praline-reset"[^>]*>Reset</button>#';
+		$this->assertMatchesRegularExpression( $button, $this->screen(), 'No file.' );
 
+		$this->with_a_changed_file();
+		$this->assertMatchesRegularExpression( $button, $this->screen(), 'A changed file.' );
+
+		( new BonbonJson() )->reset();
+		add_filter( 'file_mod_allowed', '__return_false' );
 		$screen = $this->screen();
-
-		$this->assertStringContainsString( 'not managing your bonbon.json file', $screen );
-		$this->assertStringContainsString( esc_url( admin_url( 'site-health.php' ) ), $screen );
-		$this->assertStringNotContainsString( '<button', $screen );
-		$this->assertSame( '', $this->footer() );
+		$this->assertMatchesRegularExpression( $button, $screen, 'A file that can\'t be written.' );
+		$this->assertGreaterThan( strrpos( $screen, '<input' ), strpos( $screen, 'id="praline-reset"' ) );
 	}
 
-	public function test_the_button_overwrites_the_file_and_goes_back_to_the_section() {
-		$this->with_their_file();
-
-		$location = $this->press_the_button();
-
-		$this->assertSame( BonbonJson::contents(), file_get_contents( $this->file() ) );
-		$this->assertTrue( ( new BonbonJson() )->is_managed() );
-		$this->assertSame( admin_url( 'options-reading.php?' . ReadingSettings::OVERWRITE . '=done#praline' ), $location );
-	}
-
-	public function test_the_button_says_when_the_file_could_not_be_written() {
-		$this->with_their_file();
-		add_filter( 'file_mod_allowed', '__return_false' );
-
-		$this->assertStringContainsString( '=failed#', $this->press_the_button() );
-		$this->assertSame( '{"urlSearch":"https://example.net/search"}', file_get_contents( $this->file() ) );
-	}
-
-	public function test_only_someone_who_manages_the_site_can_overwrite() {
-		$this->with_their_file( 'editor' );
-
-		try {
-			$this->press_the_button();
-			$this->fail( 'An editor was let in.' );
-		} catch ( WPDieException $e ) {
-			$this->assertSame( '{"urlSearch":"https://example.net/search"}', file_get_contents( $this->file() ) );
-		}
-	}
-
-	public function test_overwriting_needs_the_buttons_nonce() {
-		$this->with_their_file();
-
-		$this->expectException( WPDieException::class );
-		( new ReadingSettings() )->overwrite_bonbon_json();
-	}
-
-	public function test_the_section_says_how_overwriting_went() {
-		$_GET[ ReadingSettings::OVERWRITE ] = 'done';
-		$this->assertStringContainsString( 'notice-success', $this->screen() );
-
-		$_GET[ ReadingSettings::OVERWRITE ] = 'failed';
-		$this->assertStringContainsString( 'notice-error', $this->screen() );
-
-		$_GET[ ReadingSettings::OVERWRITE ] = 'anything else';
-		$this->assertStringNotContainsString( 'notice-', $this->screen() );
-	}
-
-	public function test_the_button_is_answered() {
+	public function test_the_script_is_only_on_the_reading_screen() {
 		$settings = new ReadingSettings();
 		$settings->register();
+		$this->assertNotFalse( has_action( 'admin_enqueue_scripts', array( $settings, 'enqueue' ) ) );
 
-		$this->assertNotFalse( has_action( 'admin_post_' . ReadingSettings::OVERWRITE, array( $settings, 'overwrite_bonbon_json' ) ) );
-		$this->assertFalse( has_action( 'admin_post_nopriv_' . ReadingSettings::OVERWRITE ) );
-		$this->assertNotFalse( has_action( 'admin_footer-options-reading.php', array( $settings, 'show_overwrite_form' ) ) );
-		$this->assertContains( ReadingSettings::OVERWRITE, wp_removable_query_args() );
+		$settings->enqueue( 'options-general.php' );
+		$this->assertFalse( wp_script_is( 'praline-reading-settings' ) );
+
+		$settings->enqueue( 'options-reading.php' );
+		$this->assertTrue( wp_script_is( 'praline-reading-settings' ) );
+		$this->assertFileExists( str_replace( plugins_url( '', dirname( __DIR__, 2 ) . '/praline.php' ), dirname( __DIR__, 2 ), wp_scripts()->registered['praline-reading-settings']->src ) );
+		$this->assertStringContainsString( wp_create_nonce( ReadingSettings::RESET ), implode( wp_scripts()->get_data( 'praline-reading-settings', 'before' ) ) );
+		wp_dequeue_script( 'praline-reading-settings' );
 	}
 }

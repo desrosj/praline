@@ -1,7 +1,7 @@
 <?php
 /**
- * The check on Tools > Site Health that says whether Praline manages
- * bonbon.json.
+ * The check on Tools > Site Health that says whether bonbon.json matches
+ * Praline's settings.
  *
  * @package Praline
  */
@@ -14,10 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Praline leaves a bonbon.json that someone has changed alone, so it can
- * fall behind the site without anyone noticing. This says so, and shows the
- * settings the file should have. A file with those settings is Praline's
- * again (see BonbonJson), and ReadingSettings has a button that puts them
- * there.
+ * fall behind the site without anyone noticing. This says so, and links to
+ * the Praline section on Settings > Reading, which can reset it.
  */
 class SiteHealth {
 
@@ -50,13 +48,9 @@ class SiteHealth {
 	 * @return array<string, mixed>
 	 */
 	public function check_bonbon_json(): array {
-		$file     = new BonbonJson();
-		$settings = sprintf(
-			/* translators: 1: the start of a link, 2: its end. */
-			esc_html__( 'While Praline manages the file, every setting BonBon supports can be managed in the %1$sPraline section of Settings → Reading%2$s. Your site’s search is filled in for you.', 'praline' ),
-			'<a href="' . esc_url( ReadingSettings::url() ) . '">',
-			'</a>'
-		);
+		$file   = new BonbonJson();
+		$reads  = __( 'BonBon reads this file to find your site’s search.', 'praline' );
+		$fix    = $this->settings_link( __( 'This can be fixed on Praline’s settings.', 'praline' ) );
 		$result = array(
 			'label'       => __( 'Praline manages your bonbon.json file', 'praline' ),
 			'status'      => 'good',
@@ -64,43 +58,38 @@ class SiteHealth {
 				'label' => __( 'Praline', 'praline' ),
 				'color' => 'blue',
 			),
-			'description' => '<p>' . esc_html__( 'BonBon reads this file to find your site’s search. Praline keeps it up to date.', 'praline' ) . '</p><p>' . $settings . '</p>',
+			'description' => $this->paragraph( $reads . ' ' . __( 'Praline keeps it up to date.', 'praline' ) ) . $this->settings_link( __( 'Every setting BonBon supports can be managed in Praline’s settings.', 'praline' ) ),
 			'actions'     => '',
 			'test'        => 'praline_bonbon_json',
 		);
-		if ( $file->is_managed() ) {
-			return $result;
+
+		if ( $file->differs() ) {
+			$result['status']      = 'recommended';
+			$result['label']       = __( 'Your bonbon.json file doesn’t match Praline’s settings', 'praline' );
+			$result['description'] = $this->paragraph( $reads . ' ' . __( 'Praline manages this file for you, but the contents of the file do not match how the plugin is currently configured.', 'praline' ) ) . $fix;
+		} elseif ( ! file_exists( (string) $file->path() ) ) {
+			$result['status']      = 'recommended';
+			$result['label']       = __( 'Your site has no bonbon.json file', 'praline' );
+			$result['description'] = $this->paragraph( $reads . ' ' . __( 'Praline couldn’t write it, or it was deleted. On some hosts, search won’t work in BonBon without it.', 'praline' ) ) . $fix;
 		}
-
-		$result['status'] = 'recommended';
-		if ( $file->is_changed() ) {
-			$result['label'] = __( 'Praline is not managing your bonbon.json file', 'praline' );
-			$problem         = __( 'BonBon reads this file to find your site’s search. It was changed, or was there before Praline, so Praline leaves it alone and won’t update it when your site’s address or settings change.', 'praline' );
-			$fix             = __( 'If you changed it on purpose, there’s nothing to do. To have Praline manage it, replace what’s in the file with this:', 'praline' );
-
-			if ( $file->can_write() ) {
-				$fix               = __( 'If you changed it on purpose, there’s nothing to do. To have Praline manage it, overwrite it there, or replace what’s in the file with this:', 'praline' );
-				$result['actions'] = sprintf(
-					'<p><a href="%1$s">%2$s</a></p>',
-					esc_url( ReadingSettings::url() ),
-					esc_html__( 'Go to Praline’s settings to overwrite the file', 'praline' )
-				);
-			}
-		} else {
-			$result['label'] = __( 'Your site has no bonbon.json file', 'praline' );
-			$problem         = __( 'BonBon reads this file to find your site’s search. Praline couldn’t write it, or it was deleted. On some hosts, search won’t work in BonBon without it.', 'praline' );
-			$fix             = __( 'To add it, make a file there that says this. Praline manages it from then on, if it can write to it:', 'praline' );
-		}
-
-		$result['description'] = sprintf(
-			'<p>%1$s</p><p>%2$s <code>%3$s</code></p><p>%4$s</p><p>%5$s</p><pre><code>%6$s</code></pre>',
-			esc_html( $problem ),
-			esc_html__( 'The file:', 'praline' ),
-			esc_html( (string) $file->path() ),
-			$settings,
-			esc_html( $fix ),
-			esc_html( BonbonJson::contents() )
-		);
 		return $result;
+	}
+
+	/**
+	 * A paragraph of text.
+	 *
+	 * @param string $text The text.
+	 */
+	private function paragraph( string $text ): string {
+		return '<p>' . esc_html( $text ) . '</p>';
+	}
+
+	/**
+	 * A paragraph that links to the Praline section on Settings > Reading.
+	 *
+	 * @param string $text The text.
+	 */
+	private function settings_link( string $text ): string {
+		return sprintf( '<p><a href="%1$s">%2$s</a></p>', esc_url( ReadingSettings::url() ), esc_html( $text ) );
 	}
 }

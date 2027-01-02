@@ -12,11 +12,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Fields for the bonbon.json settings Praline can't work out itself. Saving
- * goes back to the Reading screen, where BonbonJson::sync() updates the file.
+ * Fields for the settings in bonbon.json. Saving goes back to the Reading
+ * screen, where BonbonJson::sync() updates the file.
  *
  * When someone else has changed the file, the settings don't reach it. The
- * section says so, and has a button that overwrites it.
+ * section says so. Its Reset button puts them there.
  */
 class ReadingSettings {
 
@@ -24,24 +24,23 @@ class ReadingSettings {
 	 * Each field's option, and the kinds of address it takes.
 	 */
 	const FIELDS = array(
+		'praline_url_search'        => array( 'http', 'https' ),
 		'praline_url_update_socket' => array( 'ws', 'wss' ),
 		'praline_url_mirror_of'     => array( 'http', 'https' ),
 	);
 
 	/**
-	 * The button's action, its nonce's, and the query variable that says
-	 * how it went: done or failed.
+	 * The Reset button's Ajax action, and its nonce's.
 	 */
-	const OVERWRITE = 'praline_overwrite_bonbon_json';
+	const RESET = 'praline_reset_bonbon_json';
 
 	/**
 	 * Hooks in.
 	 */
 	public function register(): void {
 		add_action( 'admin_init', array( $this, 'add' ) );
-		add_action( 'admin_footer-options-reading.php', array( $this, 'show_overwrite_form' ) );
-		add_action( 'admin_post_' . self::OVERWRITE, array( $this, 'overwrite_bonbon_json' ) );
-		add_filter( 'removable_query_args', static fn( $args ) => array_merge( (array) $args, array( self::OVERWRITE ) ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_action( 'wp_ajax_' . self::RESET, array( $this, 'reset' ) );
 	}
 
 	/**
@@ -67,6 +66,12 @@ class ReadingSettings {
 		);
 
 		$this->add_field(
+			'praline_url_search',
+			__( 'Search', 'praline' ),
+			__( 'Where BonBon sends a search of this site. Leave it empty to use Praline’s search.', 'praline' ),
+			home_url( Router::SEARCH_PATH )
+		);
+		$this->add_field(
 			'praline_url_update_socket',
 			__( 'Update socket', 'praline' ),
 			__( 'The address of a WebSocket server that says when a page has changed, so BonBon can reload it. It starts with wss:// or ws://. Praline doesn’t include a server.', 'praline' ),
@@ -76,8 +81,11 @@ class ReadingSettings {
 			'praline_url_mirror_of',
 			__( 'Mirror of', 'praline' ),
 			__( 'If this site is the Markdown version of another site, that site’s address. In BonBon, links to its pages then open the copies here. Most sites should leave this empty.', 'praline' ),
-			home_url( '/' )
+			'https://myothersite.com/'
 		);
+
+		// Last, under every field.
+		add_settings_field( 'praline_reset', __( 'bonbon.json file', 'praline' ), array( $this, 'show_reset' ), 'reading', 'praline' );
 	}
 
 	/**
@@ -115,90 +123,85 @@ class ReadingSettings {
 	}
 
 	/**
-	 * Shows what the section is for.
+	 * Shows what the section is for, and whether the file differs from it.
 	 */
 	public function show_section(): void {
-		echo '<p>' . esc_html__( 'What your site tells BonBon, the browser for the Markdown web, in its bonbon.json file. Both are optional.', 'praline' ) . '</p>';
+		echo '<p>' . esc_html__( 'What your site tells BonBon, the browser for the Markdown web, in its bonbon.json file. All of these are optional.', 'praline' ) . '</p>';
 
-		$result = isset( $_GET[ self::OVERWRITE ] ) ? sanitize_key( $_GET[ self::OVERWRITE ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks a message.
-		if ( 'done' === $result ) {
-			$this->show_notice( 'success', esc_html__( 'Praline now manages your bonbon.json file.', 'praline' ) );
-		} elseif ( 'failed' === $result ) {
-			$this->show_notice( 'error', esc_html__( 'Praline couldn’t write your bonbon.json file.', 'praline' ) );
-		}
-
-		$file = new BonbonJson();
-		if ( ! $file->is_changed() ) {
-			return;
-		}
-
-		$problem = esc_html__( 'Praline is not managing your bonbon.json file, because it was changed or was there before Praline. These settings aren’t in it.', 'praline' );
-		if ( $file->can_write() ) {
-			// The form is show_overwrite_form()'s: this is inside the settings form.
-			$fix = sprintf(
-				'<button type="submit" form="praline-overwrite" class="button hide-if-no-js">%s</button>',
-				esc_html__( 'Overwrite the file and let Praline manage it', 'praline' )
-			);
-		} else {
-			$fix = sprintf(
-				/* translators: 1: the start of a link, 2: its end. */
-				esc_html__( 'Praline can’t write to it. %1$sSite Health%2$s shows what to put in it.', 'praline' ),
-				'<a href="' . esc_url( admin_url( 'site-health.php' ) ) . '">',
-				'</a>'
+		if ( ( new BonbonJson() )->differs() ) {
+			printf(
+				'<div id="praline-file-differs" class="notice notice-warning inline"><p>%s</p></div>',
+				sprintf(
+					/* translators: %s: the file's name. */
+					esc_html__( 'The contents of the %s file differ from the settings below.', 'praline' ),
+					'<code>.well-known/bonbon.json</code>'
+				)
 			);
 		}
-		$this->show_notice( 'warning', $problem . '</p><p>' . $fix );
 	}
 
 	/**
-	 * Shows a notice in the section.
-	 *
-	 * @param string $type    The kind: success, warning or error.
-	 * @param string $message What it says, as escaped HTML.
+	 * Shows the Reset button.
 	 */
-	private function show_notice( string $type, string $message ): void {
-		printf( '<div class="notice notice-%1$s inline"><p>%2$s</p></div>', esc_attr( $type ), $message ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by show_section().
-	}
-
-	/**
-	 * Prints the button's form, after the settings form since one can't be
-	 * inside the other, and the script that asks before it's sent.
-	 */
-	public function show_overwrite_form(): void {
-		$file = new BonbonJson();
-		if ( ! $file->is_changed() || ! $file->can_write() ) {
-			return;
-		}
-
+	public function show_reset(): void {
 		printf(
-			'<form id="praline-overwrite" method="post" action="%1$s"><input type="hidden" name="action" value="%2$s" />',
-			esc_url( admin_url( 'admin-post.php' ) ),
-			esc_attr( self::OVERWRITE )
+			'<button type="button" class="button" id="praline-reset" aria-describedby="praline-reset-description">%1$s</button> <span id="praline-reset-result" role="status"></span><p class="description" id="praline-reset-description">%2$s</p>',
+			esc_html__( 'Reset', 'praline' ),
+			esc_html__( 'Replaces everything in the file with your saved settings.', 'praline' )
 		);
-		wp_nonce_field( self::OVERWRITE, '_wpnonce', false );
-		echo '</form>';
+	}
 
-		$question = __( 'Overwrite your bonbon.json file? Everything in it will be replaced, and this can’t be undone. Changes on this screen that you haven’t saved will be lost.', 'praline' );
-		wp_print_inline_script_tag(
-			sprintf(
-				'document.getElementById( "praline-overwrite" ).addEventListener( "submit", function ( event ) { if ( ! window.confirm( %s ) ) { event.preventDefault(); } } );',
-				wp_json_encode( $question, JSON_HEX_TAG )
+	/**
+	 * Adds the button's script to the Reading screen.
+	 *
+	 * @param string $screen The admin page's file name.
+	 */
+	public function enqueue( $screen ): void {
+		if ( 'options-reading.php' !== $screen ) {
+			return;
+		}
+
+		$plugin = dirname( __DIR__ );
+		wp_enqueue_script( 'praline-reading-settings', plugins_url( 'js/reading-settings.js', $plugin . '/praline.php' ), array(), (string) filemtime( $plugin . '/js/reading-settings.js' ), true );
+		wp_add_inline_script(
+			'praline-reading-settings',
+			'window.pralineReadingSettings = ' . wp_json_encode(
+				array(
+					'url'      => admin_url( 'admin-ajax.php' ),
+					'action'   => self::RESET,
+					'nonce'    => wp_create_nonce( self::RESET ),
+					'question' => __( 'Reset your bonbon.json file? Everything in it will be replaced with your saved settings. This can’t be undone.', 'praline' ),
+					'working'  => __( 'Resetting…', 'praline' ),
+					'failed'   => __( 'The file couldn’t be reset. Reload this screen and try again.', 'praline' ),
+				),
+				JSON_HEX_TAG
+			) . ';',
+			'before'
+		);
+	}
+
+	/**
+	 * Answers the Reset button.
+	 */
+	public function reset(): void {
+		check_ajax_referer( self::RESET );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Sorry, you are not allowed to reset this file.', 'praline' ) ), 403 );
+		}
+
+		$file = new BonbonJson();
+		if ( $file->reset() ) {
+			wp_send_json_success( array( 'message' => __( 'The file now has your saved settings.', 'praline' ) ) );
+		}
+
+		wp_send_json_error(
+			array(
+				'message' => null === $file->path()
+					? __( 'Praline can’t write this file on a multisite network, or when it can’t tell where your site’s root folder is.', 'praline' )
+					/* translators: %s: the file's path. */
+					: sprintf( __( 'Praline couldn’t write %s.', 'praline' ), $file->path() ),
 			)
 		);
-	}
-
-	/**
-	 * Answers the button: overwrites the file and goes back to the section.
-	 */
-	public function overwrite_bonbon_json(): void {
-		check_admin_referer( self::OVERWRITE );
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to overwrite this file.', 'praline' ), 403 );
-		}
-
-		$result = ( new BonbonJson() )->overwrite() ? 'done' : 'failed';
-		wp_safe_redirect( admin_url( 'options-reading.php?' . self::OVERWRITE . '=' . $result . '#praline' ) );
-		exit;
 	}
 
 	/**

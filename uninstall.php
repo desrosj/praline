@@ -24,6 +24,7 @@ $praline_uninstall = static function () {
 	delete_option( 'praline_site_version' );
 	delete_option( 'praline_upgrade_version' );
 	delete_option( 'praline_bonbon_json_hash' );
+	delete_option( 'praline_url_search' );
 	delete_option( 'praline_url_update_socket' );
 	delete_option( 'praline_url_mirror_of' );
 	delete_transient( 'praline_toc' );

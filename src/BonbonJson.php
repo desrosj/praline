@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * already, and the expected file's hash is stored. While the file matches
  * that hash, it's Praline's: it's kept current when the settings change, and
  * deleted on deactivation. Once it doesn't, someone else changed it, and
- * Praline leaves it alone unless it's told to overwrite it. Hashes are of the settings, not the bytes, so
+ * Praline leaves it alone until someone resets it. Hashes are of the settings, not the bytes, so
  * the same settings laid out another way still match.
  */
 class BonbonJson {
@@ -62,24 +62,40 @@ class BonbonJson {
 	 */
 	public static function settings(): array {
 		$settings = array(
-			'urlSearch'       => home_url( Router::SEARCH_PATH ),
+			/**
+			 * Filters the address BonBon sends a search of this site to.
+			 *
+			 * @param string $url The address, or '' to leave urlSearch out. By default, the one on Settings > Reading, or Praline's own.
+			 */
+			'urlSearch'       => apply_filters( 'praline_url_search', self::saved( 'praline_url_search', home_url( Router::SEARCH_PATH ) ) ),
 
 			/**
 			 * Filters the address of the WebSocket that tells BonBon a page changed.
 			 *
 			 * @param string $url The address (ws:// or wss://), or '' to leave urlUpdateSocket out. By default, the one on Settings > Reading.
 			 */
-			'urlUpdateSocket' => apply_filters( 'praline_url_update_socket', get_option( 'praline_url_update_socket', '' ) ),
+			'urlUpdateSocket' => apply_filters( 'praline_url_update_socket', self::saved( 'praline_url_update_socket' ) ),
 
 			/**
 			 * Filters the address of the HTML site this site is the Markdown version of.
 			 *
 			 * @param string $url The address, or '' to leave urlMirrorOf out. By default, the one on Settings > Reading.
 			 */
-			'urlMirrorOf'     => apply_filters( 'praline_url_mirror_of', get_option( 'praline_url_mirror_of', '' ) ),
+			'urlMirrorOf'     => apply_filters( 'praline_url_mirror_of', self::saved( 'praline_url_mirror_of' ) ),
 		);
 
 		return array_filter( $settings, static fn( $url ) => is_string( $url ) && '' !== $url );
+	}
+
+	/**
+	 * An address saved on Settings > Reading.
+	 *
+	 * @param string $option   The option.
+	 * @param string $fallback The address when none is saved.
+	 */
+	private static function saved( string $option, string $fallback = '' ): string {
+		$url = (string) get_option( $option, '' );
+		return '' === $url ? $fallback : $url;
 	}
 
 	/**
@@ -147,8 +163,8 @@ class BonbonJson {
 	 *
 	 * @return bool Whether it was written.
 	 */
-	public function overwrite(): bool {
-		if ( ! $this->write() ) {
+	public function reset(): bool {
+		if ( null === $this->path() || ! $this->write() ) {
 			return false;
 		}
 		update_option( self::HASH_OPTION, self::hash( self::contents() ), false );
@@ -175,11 +191,13 @@ class BonbonJson {
 	}
 
 	/**
-	 * Whether the file is there and isn't Praline's: changed by someone
-	 * else, or there first.
+	 * Whether there is a file, and it doesn't say what the settings are now:
+	 * someone else changed it, or Praline couldn't update it.
 	 */
-	public function is_changed(): bool {
-		return null !== $this->path() && file_exists( $this->path() ) && ! $this->is_managed();
+	public function differs(): bool {
+		return null !== $this->path()
+			&& file_exists( $this->path() )
+			&& self::hash( (string) $this->read() ) !== self::hash( self::contents() );
 	}
 
 	/**
@@ -195,31 +213,20 @@ class BonbonJson {
 	}
 
 	/**
-	 * Whether the file can be written, the way WordPress writes .htaccess:
-	 * directly, without asking for credentials.
-	 */
-	public function can_write(): bool {
-		$path = $this->path();
-		if ( null === $path || ! wp_is_file_mod_allowed( 'praline_bonbon_json' ) ) {
-			return false;
-		}
-		// The nearest of these that's there: the file, its folder, the root.
-		while ( ! file_exists( $path ) && $path !== $this->root ) {
-			$path = trailingslashit( dirname( $path ) );
-		}
-		return wp_is_writable( $path );
-	}
-
-	/**
-	 * Writes the file.
+	 * Writes the file, the way WordPress writes .htaccess: directly, and
+	 * only when that's possible without asking for credentials.
 	 *
 	 * @return bool Whether it was written.
 	 */
 	private function write(): bool {
 		$path = (string) $this->path();
-		return $this->can_write()
-			&& wp_mkdir_p( dirname( $path ) )
-			&& false !== file_put_contents( $path, self::contents(), LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- See can_write(): WP_Filesystem may need credentials.
+		if ( ! wp_is_file_mod_allowed( 'praline_bonbon_json' ) || ! wp_mkdir_p( dirname( $path ) ) ) {
+			return false;
+		}
+		if ( ! wp_is_writable( file_exists( $path ) ? $path : dirname( $path ) ) ) {
+			return false;
+		}
+		return false !== file_put_contents( $path, self::contents(), LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- See above: WP_Filesystem may need credentials.
 	}
 
 	/**

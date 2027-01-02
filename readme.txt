@@ -20,7 +20,7 @@ Beyond the Markdown itself, Praline gives BonBon everything it reads:
 * **The featured image under the title**, in the Markdown itself, unless the post already starts with it.
 * **A table of contents** at `/.well-known/toc.opml`: the posts by year, month and day, newest first, then the pages.
 * **Arrows that run one way through the whole site**: from the oldest post to the newest, on to the front page, then through the pages.
-* **Site search**, named in `/.well-known/bonbon.json`, with BonBon's other settings on **Settings → Reading**.
+* **Site search**, named in `/.well-known/bonbon.json`. BonBon's settings in that file are on **Settings → Reading**.
 * **The latest posts as Markdown**, on a front page that shows them (`/index.md`) and on the posts page (`/blog.md`), with the posts the HTML page shows.
 * **`Content-Location`**, naming the `.md` file when Markdown is served at an address that isn't one.
 
@@ -56,7 +56,7 @@ Some hosts answer every missing `.json` file themselves, before WordPress runs, 
 
 = I have a `bonbon.json` of my own. Will Praline change it? =
 
-No. Praline only changes or deletes the file while it has the settings Praline gave it. One that was there first, or that you have edited, is left alone. Tools → Site Health then says that Praline isn't managing it. If you want Praline to, Settings → Reading has a button to overwrite it.
+No. Praline only changes or deletes the file while it has the settings Praline gave it. One that was there first, or that you have edited, is left alone. Tools → Site Health then says that it doesn't match Praline's settings. To have Praline manage it, use the Reset button on Settings → Reading, which replaces everything in it.
 
 = How do I serve noindexed content as Markdown anyway? =
 
