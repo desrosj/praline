@@ -201,6 +201,35 @@ class BonbonJson {
 	}
 
 	/**
+	 * Whether the site lets plugins change files at all: DISALLOW_FILE_MODS
+	 * turns that off.
+	 */
+	public static function is_allowed(): bool {
+		return wp_is_file_mod_allowed( 'praline_bonbon_json' );
+	}
+
+	/**
+	 * What has to be made writable before Praline can write the file: the
+	 * file, or the folder it or its own folder would be made in. Null when
+	 * nothing does.
+	 */
+	public function unwritable(): ?string {
+		$path = $this->path();
+		if ( null === $path ) {
+			return null;
+		}
+		if ( file_exists( $path ) ) {
+			return wp_is_writable( $path ) ? null : $path;
+		}
+
+		$folder = dirname( $path );
+		if ( ! file_exists( $folder ) ) {
+			$folder = dirname( $folder );
+		}
+		return is_dir( $folder ) && wp_is_writable( $folder ) ? null : $folder;
+	}
+
+	/**
 	 * Everything in the file, whoever wrote it, or nothing when it can't be
 	 * read or isn't a JSON object.
 	 *
@@ -231,10 +260,7 @@ class BonbonJson {
 	 */
 	private function write(): bool {
 		$path = (string) $this->path();
-		if ( ! wp_is_file_mod_allowed( 'praline_bonbon_json' ) || ! wp_mkdir_p( dirname( $path ) ) ) {
-			return false;
-		}
-		if ( ! wp_is_writable( file_exists( $path ) ? $path : dirname( $path ) ) ) {
+		if ( ! self::is_allowed() || null !== $this->unwritable() || ! wp_mkdir_p( dirname( $path ) ) ) {
 			return false;
 		}
 		return false !== file_put_contents( $path, self::contents(), LOCK_EX ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- See above: WP_Filesystem may need credentials.
