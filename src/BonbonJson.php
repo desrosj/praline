@@ -175,6 +175,14 @@ class BonbonJson {
 	}
 
 	/**
+	 * Whether the file is there and isn't Praline's: changed by someone
+	 * else, or there first.
+	 */
+	public function is_changed(): bool {
+		return null !== $this->path() && file_exists( $this->path() ) && ! $this->is_managed();
+	}
+
+	/**
 	 * What the file says, or null when there isn't one that can be read.
 	 */
 	private function read(): ?string {

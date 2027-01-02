@@ -213,6 +213,17 @@ class BonbonJsonTest extends WP_UnitTestCase {
 		$this->assertTrue( $file->is_managed(), 'sync() remembers the file as its own.' );
 	}
 
+	public function test_is_changed_only_for_a_file_that_is_not_pralines() {
+		$file = new BonbonJson( $this->root );
+		$this->assertFalse( $file->is_changed(), 'No file.' );
+
+		$file->create();
+		$this->assertFalse( $file->is_changed(), 'Praline\'s file.' );
+
+		$this->upload( '{}' );
+		$this->assertTrue( $file->is_changed(), 'Someone else\'s.' );
+	}
+
 	public function test_an_empty_file_is_not_managed() {
 		$this->upload( '' );
 

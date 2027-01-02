@@ -23,6 +23,10 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 		}
 		unset( $wp_settings_sections['reading'], $wp_settings_fields['reading'] );
 		$wp_settings_errors = array();
+		if ( file_exists( $this->file() ) ) {
+			unlink( $this->file() );
+		}
+		unset( $_GET[ ReadingSettings::OVERWRITE ], $_REQUEST['_wpnonce'] );
 		parent::tear_down();
 	}
 
@@ -169,5 +173,146 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 
 		$this->assertSame( 'https://example.net/', json_decode( file_get_contents( $file->path() ), true )['urlMirrorOf'] );
 		$file->remove();
+	}
+
+	private function file(): string {
+		return ABSPATH . '.well-known/bonbon.json';
+	}
+
+	/**
+	 * Puts someone else's file in place, and signs in.
+	 */
+	private function with_their_file( string $role = 'administrator' ): void {
+		wp_mkdir_p( dirname( $this->file() ) );
+		file_put_contents( $this->file(), '{"urlSearch":"https://example.net/search"}' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+	}
+
+	/**
+	 * What the form outside the settings form, and its script, print.
+	 */
+	private function footer(): string {
+		ob_start();
+		( new ReadingSettings() )->show_overwrite_form();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Presses the button, and answers with where it goes on to.
+	 */
+	private function press_the_button(): string {
+		$_REQUEST['_wpnonce'] = wp_create_nonce( ReadingSettings::OVERWRITE );
+		add_filter(
+			'wp_redirect',
+			static function ( $location ) {
+				throw new RuntimeException( $location );
+			}
+		);
+		try {
+			( new ReadingSettings() )->overwrite_bonbon_json();
+		} catch ( RuntimeException $redirect ) {
+			return $redirect->getMessage();
+		}
+		return '';
+	}
+
+	public function test_says_when_the_settings_are_not_in_the_file_with_a_button_to_overwrite_it() {
+		$this->with_their_file();
+
+		$screen = $this->screen();
+
+		$this->assertStringContainsString( 'not managing your bonbon.json file', $screen );
+		$this->assertStringContainsString( '<button type="submit" form="praline-overwrite"', $screen );
+		$this->assertStringNotContainsString( '<form', $screen, 'The section is inside the settings form already.' );
+	}
+
+	public function test_the_button_has_a_form_of_its_own_that_asks_first() {
+		$this->with_their_file();
+
+		$footer = $this->footer();
+
+		$this->assertStringContainsString( '<form id="praline-overwrite" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"', $footer );
+		$this->assertStringContainsString( 'value="' . ReadingSettings::OVERWRITE . '"', $footer );
+		$this->assertStringContainsString( wp_create_nonce( ReadingSettings::OVERWRITE ), $footer );
+		$this->assertStringContainsString( 'confirm(', $footer );
+	}
+
+	public function test_says_nothing_about_the_file_when_there_is_nothing_to_overwrite() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertStringNotContainsString( 'not managing', $this->screen() );
+		$this->assertSame( '', $this->footer() );
+
+		( new BonbonJson() )->create();
+		$this->assertStringNotContainsString( 'not managing', $this->screen() );
+		$this->assertSame( '', $this->footer() );
+	}
+
+	public function test_without_a_button_when_the_file_cannot_be_written_it_points_to_site_health() {
+		$this->with_their_file();
+		add_filter( 'file_mod_allowed', '__return_false' );
+
+		$screen = $this->screen();
+
+		$this->assertStringContainsString( 'not managing your bonbon.json file', $screen );
+		$this->assertStringContainsString( esc_url( admin_url( 'site-health.php' ) ), $screen );
+		$this->assertStringNotContainsString( '<button', $screen );
+		$this->assertSame( '', $this->footer() );
+	}
+
+	public function test_the_button_overwrites_the_file_and_goes_back_to_the_section() {
+		$this->with_their_file();
+
+		$location = $this->press_the_button();
+
+		$this->assertSame( BonbonJson::contents(), file_get_contents( $this->file() ) );
+		$this->assertTrue( ( new BonbonJson() )->is_managed() );
+		$this->assertSame( admin_url( 'options-reading.php?' . ReadingSettings::OVERWRITE . '=done#praline' ), $location );
+	}
+
+	public function test_the_button_says_when_the_file_could_not_be_written() {
+		$this->with_their_file();
+		add_filter( 'file_mod_allowed', '__return_false' );
+
+		$this->assertStringContainsString( '=failed#', $this->press_the_button() );
+		$this->assertSame( '{"urlSearch":"https://example.net/search"}', file_get_contents( $this->file() ) );
+	}
+
+	public function test_only_someone_who_manages_the_site_can_overwrite() {
+		$this->with_their_file( 'editor' );
+
+		try {
+			$this->press_the_button();
+			$this->fail( 'An editor was let in.' );
+		} catch ( WPDieException $e ) {
+			$this->assertSame( '{"urlSearch":"https://example.net/search"}', file_get_contents( $this->file() ) );
+		}
+	}
+
+	public function test_overwriting_needs_the_buttons_nonce() {
+		$this->with_their_file();
+
+		$this->expectException( WPDieException::class );
+		( new ReadingSettings() )->overwrite_bonbon_json();
+	}
+
+	public function test_the_section_says_how_overwriting_went() {
+		$_GET[ ReadingSettings::OVERWRITE ] = 'done';
+		$this->assertStringContainsString( 'notice-success', $this->screen() );
+
+		$_GET[ ReadingSettings::OVERWRITE ] = 'failed';
+		$this->assertStringContainsString( 'notice-error', $this->screen() );
+
+		$_GET[ ReadingSettings::OVERWRITE ] = 'anything else';
+		$this->assertStringNotContainsString( 'notice-', $this->screen() );
+	}
+
+	public function test_the_button_is_answered() {
+		$settings = new ReadingSettings();
+		$settings->register();
+
+		$this->assertNotFalse( has_action( 'admin_post_' . ReadingSettings::OVERWRITE, array( $settings, 'overwrite_bonbon_json' ) ) );
+		$this->assertFalse( has_action( 'admin_post_nopriv_' . ReadingSettings::OVERWRITE ) );
+		$this->assertNotFalse( has_action( 'admin_footer-options-reading.php', array( $settings, 'show_overwrite_form' ) ) );
+		$this->assertContains( ReadingSettings::OVERWRITE, wp_removable_query_args() );
 	}
 }

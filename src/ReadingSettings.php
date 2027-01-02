@@ -14,6 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Fields for the bonbon.json settings Praline can't work out itself. Saving
  * goes back to the Reading screen, where BonbonJson::sync() updates the file.
+ *
+ * When someone else has changed the file, the settings don't reach it. The
+ * section says so, and has a button that overwrites it.
  */
 class ReadingSettings {
 
@@ -26,10 +29,19 @@ class ReadingSettings {
 	);
 
 	/**
+	 * The button's action, its nonce's, and the query variable that says
+	 * how it went: done or failed.
+	 */
+	const OVERWRITE = 'praline_overwrite_bonbon_json';
+
+	/**
 	 * Hooks in.
 	 */
 	public function register(): void {
 		add_action( 'admin_init', array( $this, 'add' ) );
+		add_action( 'admin_footer-options-reading.php', array( $this, 'show_overwrite_form' ) );
+		add_action( 'admin_post_' . self::OVERWRITE, array( $this, 'overwrite_bonbon_json' ) );
+		add_filter( 'removable_query_args', static fn( $args ) => array_merge( (array) $args, array( self::OVERWRITE ) ) );
 	}
 
 	/**
@@ -107,6 +119,86 @@ class ReadingSettings {
 	 */
 	public function show_section(): void {
 		echo '<p>' . esc_html__( 'What your site tells BonBon, the browser for the Markdown web, in its bonbon.json file. Both are optional.', 'praline' ) . '</p>';
+
+		$result = isset( $_GET[ self::OVERWRITE ] ) ? sanitize_key( $_GET[ self::OVERWRITE ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks a message.
+		if ( 'done' === $result ) {
+			$this->show_notice( 'success', esc_html__( 'Praline now manages your bonbon.json file.', 'praline' ) );
+		} elseif ( 'failed' === $result ) {
+			$this->show_notice( 'error', esc_html__( 'Praline couldn’t write your bonbon.json file.', 'praline' ) );
+		}
+
+		$file = new BonbonJson();
+		if ( ! $file->is_changed() ) {
+			return;
+		}
+
+		$problem = esc_html__( 'Praline is not managing your bonbon.json file, because it was changed or was there before Praline. These settings aren’t in it.', 'praline' );
+		if ( $file->can_write() ) {
+			// The form is show_overwrite_form()'s: this is inside the settings form.
+			$fix = sprintf(
+				'<button type="submit" form="praline-overwrite" class="button hide-if-no-js">%s</button>',
+				esc_html__( 'Overwrite the file and let Praline manage it', 'praline' )
+			);
+		} else {
+			$fix = sprintf(
+				/* translators: 1: the start of a link, 2: its end. */
+				esc_html__( 'Praline can’t write to it. %1$sSite Health%2$s shows what to put in it.', 'praline' ),
+				'<a href="' . esc_url( admin_url( 'site-health.php' ) ) . '">',
+				'</a>'
+			);
+		}
+		$this->show_notice( 'warning', $problem . '</p><p>' . $fix );
+	}
+
+	/**
+	 * Shows a notice in the section.
+	 *
+	 * @param string $type    The kind: success, warning or error.
+	 * @param string $message What it says, as escaped HTML.
+	 */
+	private function show_notice( string $type, string $message ): void {
+		printf( '<div class="notice notice-%1$s inline"><p>%2$s</p></div>', esc_attr( $type ), $message ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by show_section().
+	}
+
+	/**
+	 * Prints the button's form, after the settings form since one can't be
+	 * inside the other, and the script that asks before it's sent.
+	 */
+	public function show_overwrite_form(): void {
+		$file = new BonbonJson();
+		if ( ! $file->is_changed() || ! $file->can_write() ) {
+			return;
+		}
+
+		printf(
+			'<form id="praline-overwrite" method="post" action="%1$s"><input type="hidden" name="action" value="%2$s" />',
+			esc_url( admin_url( 'admin-post.php' ) ),
+			esc_attr( self::OVERWRITE )
+		);
+		wp_nonce_field( self::OVERWRITE, '_wpnonce', false );
+		echo '</form>';
+
+		$question = __( 'Overwrite your bonbon.json file? Everything in it will be replaced, and this can’t be undone. Changes on this screen that you haven’t saved will be lost.', 'praline' );
+		wp_print_inline_script_tag(
+			sprintf(
+				'document.getElementById( "praline-overwrite" ).addEventListener( "submit", function ( event ) { if ( ! window.confirm( %s ) ) { event.preventDefault(); } } );',
+				wp_json_encode( $question, JSON_HEX_TAG )
+			)
+		);
+	}
+
+	/**
+	 * Answers the button: overwrites the file and goes back to the section.
+	 */
+	public function overwrite_bonbon_json(): void {
+		check_admin_referer( self::OVERWRITE );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to overwrite this file.', 'praline' ), 403 );
+		}
+
+		$result = ( new BonbonJson() )->overwrite() ? 'done' : 'failed';
+		wp_safe_redirect( admin_url( 'options-reading.php?' . self::OVERWRITE . '=' . $result . '#praline' ) );
+		exit;
 	}
 
 	/**

@@ -5,7 +5,7 @@ All notable changes to Praline are listed here, newest first.
 ## Unreleased
 
 - **A real `bonbon.json`.** Some hosts answer every missing `.json` file with a 404 themselves, so BonBon never learned where the site's search is. Praline now writes `/.well-known/bonbon.json` in the site's root folder when it's activated, or on the first visit to wp-admin after updating, keeps it current, and deletes it when it's deactivated. A file that was there already, or that someone has changed, is left alone. ([#40](https://github.com/desrosj/praline/issues/40))
-- **A Site Health check for `bonbon.json`.** Tools → Site Health says when Praline isn't managing the file, because it was changed or was there first, or when there isn't one, and shows the settings it should have. A button overwrites a file Praline isn't managing. ([#40](https://github.com/desrosj/praline/issues/40))
+- **A Site Health check for `bonbon.json`.** Tools → Site Health says when Praline isn't managing the file, because it was changed or was there first, or when there isn't one, and shows the settings it should have. If Praline isn't managing it, a button on Settings → Reading overwrites it. ([#40](https://github.com/desrosj/praline/issues/40))
 - **BonBon's other settings, on Settings → Reading.** An update socket and the site this one is a mirror of, for `urlUpdateSocket` and `urlMirrorOf` in `bonbon.json`. ([#40](https://github.com/desrosj/praline/issues/40))
 - **Filters for the same settings.** `praline_url_update_socket` and `praline_url_mirror_of` change the saved addresses, or add them in code. ([#40](https://github.com/desrosj/praline/issues/40))
 
