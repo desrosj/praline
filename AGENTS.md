@@ -31,6 +31,7 @@ Praline is a WordPress plugin that serves a site as Markdown for [BonBon](https:
 - Praline writes it on activation, or once after an update. A file that's already there is skipped.
 - A hash of the expected settings is stored. A file that doesn't match was changed by someone else: never write to it or delete it, except when an administrator confirms the Reset button in the Praline section of Settings → Reading. That section and Site Health both say when the file differs.
 - A file that was deleted isn't brought back.
+- Site Health checks the file and its folder separately. Hosts document no special permissions for `.well-known`: it's read-only when another user made it (often root, for a certificate), or when all of the site's code is (Pantheon, WordPress VIP). Don't suggest 777, or insist on one mode: WP Engine restores its own (775 and 664).
 - Multisite gets no file, since sites can share one root folder.
 - BonBon reads only `urlSearch`, `urlUpdateSocket` and `urlMirrorOf` (`siteSettingNames` in its `code/pageRequests.js`). Each has a field in the Praline section of Settings → Reading and a filter. `cname` is in BonBon's docs but not its code, so it has neither, on purpose. Ask before adding any other setting.
 - BonBon hides its magnifying glass in its own stylesheet. Search works by typing a word in the address bar. Praline can't change that.
