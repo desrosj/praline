@@ -239,4 +239,87 @@ class ReadingSettingsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( wp_create_nonce( ReadingSettings::RESET ), implode( wp_scripts()->get_data( 'praline-reading-settings', 'before' ) ) );
 		wp_dequeue_script( 'praline-reading-settings' );
 	}
+
+	/**
+	 * What the Import button fills in, field => value, or null without one.
+	 *
+	 * @param string $contents What the file says.
+	 */
+	private function import( string $contents ): ?array {
+		wp_mkdir_p( dirname( $this->file() ) );
+		file_put_contents( $this->file(), $contents );
+		if ( ! preg_match( '#<button type="button"[^>]* id="praline-import"[^>]* data-values="([^"]*)"#', $this->screen(), $button ) ) {
+			return null;
+		}
+		return json_decode( html_entity_decode( $button[1], ENT_QUOTES ), true );
+	}
+
+	public function test_import_fills_in_each_setting_in_the_file() {
+		$this->assertSame(
+			array(
+				'praline_url_search'        => 'https://example.net/search',
+				'praline_url_update_socket' => 'wss://example.net/socket',
+				'praline_url_mirror_of'     => 'https://example.net/?a=1&b="2"',
+			),
+			array_map( 'urldecode', $this->import( '{"urlMirrorOf":"https://example.net/?a=1&b=%222%22","urlUpdateSocket":"wss://example.net/socket","urlSearch":"https://example.net/search"}' ) )
+		);
+	}
+
+	public function test_import_leaves_fields_the_file_does_not_mention() {
+		$this->assertSame( array( 'praline_url_mirror_of' => 'https://example.net/' ), $this->import( '{"urlMirrorOf":"https://example.net/"}' ) );
+	}
+
+	public function test_import_empties_the_search_field_for_pralines_own_search() {
+		$this->assertSame(
+			array(
+				'praline_url_search'    => '',
+				'praline_url_mirror_of' => 'https://example.net/',
+			),
+			$this->import( wp_json_encode( array( 'urlSearch' => home_url( Router::SEARCH_PATH ), 'urlMirrorOf' => 'https://example.net/' ) ) )
+		);
+	}
+
+	public function test_import_says_what_it_leaves_out() {
+		$values = $this->import( '{"urlMirrorOf":"https://example.net/","urlUpdateSocket":"https://not.a.socket/","cname":"a.example.org","<b>":1}' );
+
+		$this->assertSame( array( 'praline_url_mirror_of' => 'https://example.net/' ), $values );
+		$this->assertMatchesRegularExpression( '#data-done="[^"]*Not imported: urlUpdateSocket, cname, &lt;b&gt;\.#', $this->screen() );
+	}
+
+	public function test_import_says_nothing_is_left_out_when_nothing_is() {
+		$this->import( '{"urlMirrorOf":"https://example.net/"}' );
+
+		$this->assertStringNotContainsString( 'Not imported', $this->screen() );
+	}
+
+	/**
+	 * @dataProvider data_nothing_to_import
+	 */
+	public function test_no_import_button_when_there_is_nothing_to_import( string $contents ) {
+		$this->assertNull( $this->import( $contents ) );
+		$this->assertStringContainsString( 'differ from', $this->screen() );
+	}
+
+	public function data_nothing_to_import(): array {
+		return array(
+			'not json'         => array( 'not json' ),
+			'not an object'    => array( '"https://example.net/"' ),
+			'nothing'          => array( '{}' ),
+			'nothing it knows' => array( '{"cname":"a.example.org"}' ),
+			'bad values'       => array( '{"urlMirrorOf":["https://example.net/"],"urlSearch":"javascript:alert(1)"}' ),
+		);
+	}
+
+	public function test_importing_and_saving_hands_an_unchanged_file_to_praline() {
+		$this->with_a_changed_file();
+		$file = new BonbonJson();
+		$this->assertFalse( $file->is_managed() );
+
+		foreach ( $this->import( file_get_contents( $this->file() ) ) as $option => $url ) {
+			update_option( $option, $url );
+		}
+
+		$this->assertFalse( $file->differs() );
+		$this->assertTrue( $file->is_managed() );
+	}
 }

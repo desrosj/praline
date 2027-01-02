@@ -1,12 +1,22 @@
 /**
- * The Reset button in the Praline section of Settings > Reading. It writes
- * bonbon.json without reloading the screen, so what's been typed in the
- * fields but not saved yet stays.
+ * The buttons in the Praline section of Settings > Reading. Import fills in
+ * the fields from bonbon.json, without saving them. Reset writes bonbon.json
+ * without reloading the screen, so what's in the fields but not saved yet
+ * stays.
  */
 ( function ( settings ) {
 	const button = document.getElementById( 'praline-reset' );
 	const result = document.getElementById( 'praline-reset-result' );
+	const importButton = document.getElementById( 'praline-import' );
 	let waiting = false;
+
+	importButton?.addEventListener( 'click', function () {
+		const values = JSON.parse( importButton.dataset.values );
+		for ( const [ id, value ] of Object.entries( values ) ) {
+			document.getElementById( id ).value = value;
+		}
+		document.getElementById( 'praline-import-result' ).textContent = importButton.dataset.done;
+	} );
 
 	button.addEventListener( 'click', async function () {
 		if ( waiting || ! window.confirm( settings.question ) ) {

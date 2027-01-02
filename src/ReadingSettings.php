@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * screen, where BonbonJson::sync() updates the file.
  *
  * When someone else has changed the file, the settings don't reach it. The
- * section says so. Its Reset button puts them there.
+ * section says so. Its Import button fills in the fields from the file, and
+ * its Reset button puts the saved settings there.
  */
 class ReadingSettings {
 
@@ -27,6 +28,15 @@ class ReadingSettings {
 		'praline_url_search'        => array( 'http', 'https' ),
 		'praline_url_update_socket' => array( 'ws', 'wss' ),
 		'praline_url_mirror_of'     => array( 'http', 'https' ),
+	);
+
+	/**
+	 * Each field's name in the file.
+	 */
+	const NAMES = array(
+		'praline_url_search'        => 'urlSearch',
+		'praline_url_update_socket' => 'urlUpdateSocket',
+		'praline_url_mirror_of'     => 'urlMirrorOf',
 	);
 
 	/**
@@ -128,16 +138,52 @@ class ReadingSettings {
 	public function show_section(): void {
 		echo '<p>' . esc_html__( 'What your site tells BonBon, the browser for the Markdown web, in its bonbon.json file. All of these are optional.', 'praline' ) . '</p>';
 
-		if ( ( new BonbonJson() )->differs() ) {
+		$file = new BonbonJson();
+		if ( $file->differs() ) {
 			printf(
-				'<div id="praline-file-differs" class="notice notice-warning inline"><p>%s</p></div>',
+				'<div id="praline-file-differs" class="notice notice-warning inline"><p>%s</p>',
 				sprintf(
 					/* translators: %s: the file's name. */
 					esc_html__( 'The contents of the %s file differ from the settings below.', 'praline' ),
 					'<code>.well-known/bonbon.json</code>'
 				)
 			);
+			$this->show_import( $file->read_settings() );
+			echo '</div>';
 		}
+	}
+
+	/**
+	 * Shows the Import button, when the file has anything to import. The
+	 * script fills in the fields; nothing is saved until the person does.
+	 *
+	 * @param array<array-key, mixed> $settings What the file says.
+	 */
+	private function show_import( array $settings ): void {
+		$values = array();
+		foreach ( self::NAMES as $option => $name ) {
+			$url = $this->usable( $option, $settings[ $name ] ?? null );
+			if ( '' !== $url ) {
+				// Praline's own search is the empty field.
+				$values[ $option ] = home_url( Router::SEARCH_PATH ) === $url ? '' : $url;
+				unset( $settings[ $name ] );
+			}
+		}
+		if ( ! $values ) {
+			return;
+		}
+
+		$done = __( 'Imported. Save your changes to keep them.', 'praline' );
+		if ( $settings ) {
+			/* translators: %s: the names of settings in the file, separated by commas. */
+			$done .= ' ' . sprintf( __( 'Not imported: %s.', 'praline' ), implode( ', ', array_keys( $settings ) ) );
+		}
+		printf(
+			'<p><button type="button" class="button" id="praline-import" data-values="%1$s" data-done="%2$s">%3$s</button> <span id="praline-import-result" role="status"></span></p>',
+			esc_attr( (string) wp_json_encode( $values ) ),
+			esc_attr( $done ),
+			esc_html__( 'Import', 'praline' )
+		);
 	}
 
 	/**
@@ -233,8 +279,8 @@ class ReadingSettings {
 			return '';
 		}
 
-		$clean = sanitize_url( $url, self::FIELDS[ $option ] );
-		if ( '' !== $clean && wp_parse_url( $clean, PHP_URL_HOST ) ) {
+		$clean = $this->usable( $option, $url );
+		if ( '' !== $clean ) {
 			return $clean;
 		}
 
@@ -249,5 +295,16 @@ class ReadingSettings {
 			)
 		);
 		return (string) get_option( $option );
+	}
+
+	/**
+	 * An address cleaned up, or '' when BonBon couldn't use it.
+	 *
+	 * @param string $option The option it's for.
+	 * @param mixed  $url    The address.
+	 */
+	private function usable( string $option, mixed $url ): string {
+		$clean = is_string( $url ) ? sanitize_url( $url, self::FIELDS[ $option ] ) : '';
+		return wp_parse_url( $clean, PHP_URL_HOST ) ? $clean : '';
 	}
 }

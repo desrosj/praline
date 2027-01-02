@@ -201,6 +201,17 @@ class BonbonJson {
 	}
 
 	/**
+	 * Everything in the file, whoever wrote it, or nothing when it can't be
+	 * read or isn't a JSON object.
+	 *
+	 * @return array<array-key, mixed>
+	 */
+	public function read_settings(): array {
+		$settings = json_decode( (string) $this->read(), true );
+		return is_array( $settings ) ? $settings : array();
+	}
+
+	/**
 	 * What the file says, or null when there isn't one that can be read.
 	 */
 	private function read(): ?string {
